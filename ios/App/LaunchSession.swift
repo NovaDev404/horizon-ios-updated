@@ -80,8 +80,8 @@ enum LaunchSession {
         )) ?? []
         let expiry = Date().addingTimeInterval(-120)
         for file in files where file.lastPathComponent.hasPrefix("session-") {
-            let modified = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))
-                ?.contentModificationDate ?? .distantPast
+            let attributes = try? file.resourceValues(forKeys: [.contentModificationDateKey])
+            let modified = attributes?.contentModificationDate ?? Date.distantPast
             if modified < expiry { try? FileManager.default.removeItem(at: file) }
         }
     }
