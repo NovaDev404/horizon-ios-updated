@@ -8,6 +8,8 @@
     <key>CFBundleExecutable</key><string>Horizon</string>
     <key>CFBundleIdentifier</key><string>dev.novadev.horizon.ios</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+    <key>CFBundleIconName</key>
+    <string>AppIcon</string>
     <key>CFBundleName</key><string>Horizon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>26.4</string>

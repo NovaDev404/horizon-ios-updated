@@ -22,7 +22,7 @@ base; the older tree is a feature reference, not a replacement branch.
 | Saved worlds | source app Worlds | Current `--world` launch option used; world selector and safe create-name flow added |
 | Multiplayer servers | source app Servers | Current `--server` launch option used; address validation and offline `--name` support added |
 | Native launcher ↔ game command bridge | old source queue is integrated into older game loop | Requires a new 26.4 adapter; old runtime module is incompatible |
-| App icons, screenshots, product assets | source has XcodeGen assets | Not yet ported |
+| App icon | source AppIcon asset catalog | iPhone/iPad icon asset catalog ported and compiled by actool |
 | CI / release packaging | source has a dedicated iOS workflow | Simulator build workflow added; final IPA/release pipeline pending |
 
 ## Integration decisions
@@ -63,7 +63,7 @@ base; the older tree is a feature reference, not a replacement branch.
 - Add live in-game worlds/servers/options/runtime control without the old game-loop
   queue. Initial saved-world and server launch options are already ported; live
   control and return-to-launcher flow need a current engine service/lifecycle API.
-- Port the source's app icons/assets, complete iPad navigation and release metadata.
+- Port the remaining source app assets, complete iPad navigation and release metadata.
 - Add iOS device/simulator functional coverage and finish IPA signing/release automation.
 - Run the simulator build on macOS/Xcode and test a physical device. This environment
   cannot run Apple's iOS SDK, so that verification remains outstanding.

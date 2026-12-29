@@ -55,6 +55,14 @@ fi
 cp "target/$rust_target/fast/libhorizon_ios.dylib" "$frameworks/"
 install_name_tool -id @rpath/libhorizon_ios.dylib "$frameworks/libhorizon_ios.dylib"
 
+xcrun --sdk "$sdk" actool \
+    --compile "$app" \
+    --platform "$sdk" \
+    --minimum-deployment-target 17.0 \
+    --app-icon AppIcon \
+    --target-device iphone --target-device ipad \
+    ios/App/Assets.xcassets
+
 xcrun --sdk "$sdk" swiftc -parse-as-library -O -target "$swift_target" \
     -framework SwiftUI -framework GameController -framework UIKit -framework Security -framework CryptoKit \
     ios/App/HorizonApp.swift ios/App/AccountStore.swift ios/App/MicrosoftAuth.swift \

@@ -17,6 +17,7 @@ class IOSAppShellTests(unittest.TestCase):
         self.assertIn(2, info["UIDeviceFamily"])
         self.assertIn("HorizonMSAClientID", info)
         self.assertIn("HorizonMinecraftVersion", info)
+        self.assertEqual(info["CFBundleIconName"], "AppIcon")
 
     def test_swift_host_uses_the_existing_rust_entry_points(self):
         source = (ROOT / "ios/App/HorizonApp.swift").read_text()
