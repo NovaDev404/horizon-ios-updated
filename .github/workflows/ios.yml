@@ -1,0 +1,40 @@
+name: iOS build
+
+on:
+  pull_request:
+    paths:
+      - "ios/**"
+      - "crates/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    name: iOS Simulator (arm64)
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios-sim
+      - name: Build app
+        env:
+          HORIZON_MSA_CLIENT_ID: ${{ vars.HORIZON_MSA_CLIENT_ID }}
+        run: sh ios/App/build.sh simulator
+      - name: Upload app bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: Horizon-iOS-Simulator
+          path: target/ios-app/simulator/Horizon.app
+          if-no-files-found: error
+          retention-days: 7
