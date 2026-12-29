@@ -87,6 +87,16 @@ class IOSAppShellTests(unittest.TestCase):
         self.assertIn("enum ServerAddress", options)
         self.assertIn("1...65535", options)
 
+    def test_gallery_uses_the_current_game_screenshot_folder(self):
+        source = (ROOT / "ios/App/Gallery.swift").read_text()
+        app = (ROOT / "ios/App/HorizonApp.swift").read_text()
+        self.assertIn('appending(path: "screenshots"', source)
+        self.assertIn("O_NOFOLLOW", source)
+        self.assertIn("func thumbnail(maxPixelSize:", source)
+        self.assertIn("copyForSharing", source)
+        self.assertIn("GalleryPanel()", app)
+        self.assertIn("func remove()", source)
+
     def test_release_and_changelog_views_use_destination_repository(self):
         changelog = (ROOT / "ios/App/Changelog.swift").read_text()
         releases = (ROOT / "ios/App/ReleaseNotes.swift").read_text()
@@ -107,7 +117,7 @@ class IOSAppShellTests(unittest.TestCase):
         for filename in (
             "MicrosoftAuth.swift", "LaunchSession.swift", "PreparedResources.swift",
             "Modrinth.swift", "AddonStore.swift", "AddonsView.swift", "Diagnostics.swift",
-            "LauncherOptions.swift", "Changelog.swift", "ReleaseNotes.swift",
+            "LauncherOptions.swift", "Changelog.swift", "ReleaseNotes.swift", "Gallery.swift",
         ):
             self.assertIn(filename, script)
 

@@ -144,6 +144,8 @@ struct LauncherView: View {
                 .tabItem { Label("Play", systemImage: "play.fill") }
             WorldsPanel(selectedWorld: $selectedWorld, selectedServer: $selectedServer)
                 .tabItem { Label("Worlds", systemImage: "globe.americas") }
+            GalleryPanel()
+                .tabItem { Label("Gallery", systemImage: "photo.on.rectangle") }
             ServersPanel(selectedServer: $selectedServer, selectedWorld: $selectedWorld)
                 .tabItem { Label("Servers", systemImage: "server.rack") }
             AddonsPanel(store: addons)

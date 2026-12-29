@@ -40,9 +40,12 @@ not configured; offline single-player and LAN remain available.
   supported mod data. Downloads are accepted only from Modrinth CDN and checked
   against the final redirect host, advertised size and SHA-512. The current
   Minecraft version is read from `crates/horizon-core/src/version.rs` at build time.
-- Worlds lists saved worlds and lets you select or name a world to create. Servers
-  stores a target host/port and joins it on Play. The target's `--world`, `--server`
-  and `--name` arguments are used directly; world and server selections are mutually exclusive.
+- Worlds lists saved worlds and lets you select or name a world to create. Gallery
+  reads screenshots saved by the current game from Documents/screenshots, with
+  thumbnail/full-size viewing, sharing and safe delete.
+- Servers stores a target host/port and joins it on Play. The target's `--world`,
+  `--server` and `--name` arguments are used directly; world and server selections
+  are mutually exclusive.
 - Settings includes the offline player name, redacted diagnostic export, GitHub release
   notes and a cached "What's New" feed from this repository's main branch. The offline
   name is passed for all offline launches, not just multiplayer joins.

@@ -21,6 +21,7 @@ base; the older tree is a feature reference, not a replacement branch.
 | Native logs and diagnostics export | source app Diagnostics | Redacted game-log export added; does not depend on old bridge |
 | Saved worlds | source app Worlds | Current `--world` launch option used; world selector and safe create-name flow added |
 | Multiplayer servers | source app Servers | Current `--server` launch option used; address validation and offline `--name` support added |
+| Screenshot gallery | source app Gallery | Reads current game Documents/screenshots; thumbnail/view/share/delete UI added |
 | Native launcher ↔ game command bridge | old source queue is integrated into older game loop | Requires a new 26.4 adapter; old runtime module is incompatible |
 | App icon | source AppIcon asset catalog | iPhone/iPad icon asset catalog ported and compiled by actool |
 | CI / release packaging | source has a dedicated iOS workflow | Simulator build workflow added; final IPA/release pipeline pending |
