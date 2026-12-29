@@ -339,7 +339,12 @@ struct LauncherView: View {
                     throw AuthError("Horizon couldn't open its private game folder.")
                 }
 
-                let argv: [UnsafePointer<CChar>?] = arguments.map { strdup($0).map(UnsafePointer.init) }
+                let argv: [UnsafePointer<CChar>?] = try arguments.map { argument in
+                    guard let duplicated = strdup(argument) else {
+                        throw AuthError("Horizon couldn't prepare the game launch arguments.")
+                    }
+                    return UnsafePointer<CChar>(duplicated)
+                }
                 GameAudio.shared.start()
                 CFRunLoopPerformBlock(CFRunLoopGetMain(), CFRunLoopMode.defaultMode.rawValue) {
                     argv.withUnsafeBufferPointer { buffer in
