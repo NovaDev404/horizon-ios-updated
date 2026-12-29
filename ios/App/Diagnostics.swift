@@ -309,7 +309,7 @@ enum Diagnostics {
     }()
 
     static func gameLogHome(fromEngine answer: [String: Any]) -> URL? {
-        guard answer.error == nil, let path = answer["path"] as? String,
+        guard answer["error"] == nil, let path = answer["path"] as? String,
               path.hasPrefix("/"), !path.utf8.contains(0) else {
             return nil
         }
