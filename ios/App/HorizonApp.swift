@@ -347,7 +347,7 @@ struct LauncherView: View {
                 }
                 GameAudio.shared.start()
                 CFRunLoopPerformBlock(CFRunLoopGetMain(), CFRunLoopMode.defaultMode.rawValue) {
-                    argv.withUnsafeBufferPointer { buffer in
+                    argv.withUnsafeBufferPointer { buffer -> Void in
                         horizon_ios_run(Int32(buffer.count), buffer.baseAddress)
                     }
                 }
