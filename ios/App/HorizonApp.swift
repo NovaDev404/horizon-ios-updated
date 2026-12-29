@@ -305,7 +305,6 @@ struct LauncherView: View {
     private func launchGame() {
         guard !starting, resourcesReady else { return }
         starting = true
-        GameAudio.shared.start()
         Task { @MainActor in
             var sessionFile: URL?
             do {
@@ -341,6 +340,7 @@ struct LauncherView: View {
                 }
 
                 let argv: [UnsafePointer<CChar>?] = arguments.map { strdup($0).map(UnsafePointer.init) }
+                GameAudio.shared.start()
                 CFRunLoopPerformBlock(CFRunLoopGetMain(), CFRunLoopMode.defaultMode.rawValue) {
                     argv.withUnsafeBufferPointer { buffer in
                         horizon_ios_run(Int32(buffer.count), buffer.baseAddress)
