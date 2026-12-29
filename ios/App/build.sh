@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build Horizon's native iOS app shell and embed the current horizon-ios dynamic library.
+# Build the Horizon iOS app and embed the current horizon-ios game framework.
 # Usage: ios/App/build.sh simulator | device
 set -eu
 
@@ -30,7 +30,7 @@ esac
 
 export IPHONEOS_DEPLOYMENT_TARGET=17.0
 rustup target add "$rust_target"
-cargo build --release --locked -p horizon-ios --target "$rust_target"
+cargo build --profile fast --locked -p horizon-ios --target "$rust_target" --target-dir "$root/target"
 
 app="$root/target/ios-app/$mode/Horizon.app"
 frameworks="$app/Frameworks"
@@ -38,8 +38,7 @@ rm -rf "$app"
 mkdir -p "$frameworks"
 cp ios/App/Info.plist "$app/Info.plist"
 
-# The app registration belongs to the fork owner. Never ship the older fork's
-# client ID or substitute Horizon upstream's ID.
+# This fork must provide its own approved Microsoft public-client registration.
 if [ -n "${HORIZON_MSA_CLIENT_ID:-}" ]; then
     /usr/libexec/PlistBuddy -c "Set :HorizonMSAClientID $HORIZON_MSA_CLIENT_ID" "$app/Info.plist"
 else
@@ -53,13 +52,14 @@ if [ -z "$minecraft_version" ]; then
 fi
 /usr/libexec/PlistBuddy -c "Set :HorizonMinecraftVersion $minecraft_version" "$app/Info.plist"
 
-cp "target/$rust_target/release/libhorizon_ios.dylib" "$frameworks/"
+cp "target/$rust_target/fast/libhorizon_ios.dylib" "$frameworks/"
 install_name_tool -id @rpath/libhorizon_ios.dylib "$frameworks/libhorizon_ios.dylib"
 
 xcrun --sdk "$sdk" swiftc -parse-as-library -O -target "$swift_target" \
-    -framework SwiftUI -framework GameController -framework UIKit -framework Security \
+    -framework SwiftUI -framework GameController -framework UIKit -framework Security -framework CryptoKit \
     ios/App/HorizonApp.swift ios/App/AccountStore.swift ios/App/MicrosoftAuth.swift \
     ios/App/LaunchSession.swift ios/App/PreparedResources.swift \
+    ios/App/Modrinth.swift ios/App/AddonStore.swift ios/App/AddonsView.swift ios/App/Diagnostics.swift \
     "$frameworks/libhorizon_ios.dylib" \
     -o "$app/Horizon" \
     -Xlinker -rpath -Xlinker @executable_path/Frameworks \

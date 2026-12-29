@@ -30,23 +30,27 @@ not configured; offline single-player and LAN remain available.
   `--session-file PATH`; it reads and deletes the file. Expired leftovers are
   removed after the engine's two-minute acceptance window.
 - Prepared resources can be imported from a directory selected through Files.
-  The import checks the expected table files, rejects symbolic links, copies to
-  a staging directory, and swaps the directory into place only after the copy
-  succeeds. The engine still performs its own current-version validation.
+  The import checks the manifest, registry report and readable top-level JSON
+  reports required by the current engine, rejects symbolic links, stages the copy
+  and only replaces the previous folder after validation. The engine still
+  performs full output-version and schema validation.
 - Touch input remains in the current renderer. Apple GameController callbacks
   are forwarded to the existing `horizon_ios_pad_*` C API.
 - Modrinth browsing and installation cover resource packs, shaders, data packs and
   supported mod data. Downloads are accepted only from Modrinth CDN and checked
-  against the advertised size and SHA-512. The current Minecraft version is read
-  from `crates/horizon-core/src/version.rs` at build time.
+  against the final redirect host, advertised size and SHA-512. The current
+  Minecraft version is read from `crates/horizon-core/src/version.rs` at build time.
+- Settings provides a diagnostic text export of the latest game logs. Common tokens,
+  account identifiers, IP addresses, URLs and other sensitive strings are redacted
+  before the file is offered through the iOS document picker.
 
 ## Not yet ported
 
-This is a real app-and-game launch path, but it is not yet feature-complete against
-the older launcher. Modrinth browsing and add-on installation, in-game launcher
-requests (worlds, servers, options and runtime status), diagnostics export, release
-notes/update UI, full iPad navigation, source app icons and the final IPA/release
-pipeline still need to be migrated and tested.
+This is a working first app-and-game launch path, but it is not yet feature-complete
+against the older launcher. In-game launcher requests (worlds, servers, options and
+runtime status), richer add-on details/update management, release notes/update UI,
+full iPad navigation, source app icons and the final IPA/release pipeline still need
+to be migrated and tested.
 
 The older overlay bridge cannot be copied directly: it expects a game-loop queue
 and a return-to-launcher lifecycle that the Horizon 26.4 event loop no longer has.

@@ -18,7 +18,7 @@ base; the older tree is a feature reference, not a replacement branch.
 | Account handover | Horizon 26.4 --session-file contract | Ported; random 0600 session file, no token in argv |
 | Prepared game resources | current engine requires prepared resource tables | Folder import with staged copy; engine validates exact build compatibility |
 | Add-on discovery and installation | source app Modrinth UI / installer | Modrinth browse/install added, filtered to current Minecraft version; UI still to be expanded |
-| Native logs and diagnostics export | source app Diagnostics | Not yet ported |
+| Native logs and diagnostics export | source app Diagnostics | Redacted launcher/game log export added; engine bridge status not required for saved logs |
 | Native launcher ↔ game command bridge | old source queue is integrated into older game loop | Requires a new 26.4 adapter; old runtime module is incompatible |
 | App icons, screenshots, product assets | source has XcodeGen assets | Not yet ported |
 | CI / release packaging | source has a dedicated iOS workflow | Simulator build workflow added; final IPA/release pipeline pending |
@@ -46,14 +46,18 @@ base; the older tree is a feature reference, not a replacement branch.
 6. Microsoft sign-in requires a client ID belonging to this fork and Mojang approval.
    The old source's Microsoft client ID is not reused. Build with
    HORIZON_MSA_CLIENT_ID to enable sign-in; otherwise offline play remains available.
-7. The resource importer only checks that the expected tables exist, copies into a
-   staging folder and rejects symlinks. Horizon itself remains authoritative for
-   output-version and integrity validation.
+7. The resource importer follows the current engine startup gate: a valid manifest,
+   readable registry report, no empty top-level JSON reports, and a commands report
+   when the damage marker exists. It copies into a staging folder and rejects
+   symlinks. Horizon itself remains authoritative for output-version and full integrity validation.
+8. Diagnostics export reads the current game log directory passed by the app,
+   shares a read lock with the game's log rotation and applies the source redaction
+   rules before exporting. It does not use the removed old launcher command queue.
 
 ## Remaining work
 
 - Expand Modrinth management with project detail pages, update checks and richer installed-pack controls; test compatibility for all supported add-on types.
-- Port diagnostics capture/export, status reporting and release-notes/update UI.
+- Expand diagnostics with current in-game status and automatic flush acknowledgement; port release-notes/update UI.
 - Adapt in-game worlds, servers, options and runtime controls without the old
   game-loop command queue. This likely needs a current engine service API or a
   lifecycle redesign that lets the app regain control after the game exits.

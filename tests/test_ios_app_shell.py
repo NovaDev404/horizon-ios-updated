@@ -22,10 +22,8 @@ class IOSAppShellTests(unittest.TestCase):
         source = (ROOT / "ios/App/HorizonApp.swift").read_text()
         rust = (ROOT / "ios/rust/horizon-ios/src/lib.rs").read_text()
         for symbol in (
-            "horizon_ios_run",
-            "horizon_ios_pad_connected",
-            "horizon_ios_pad_disconnected",
-            "horizon_ios_pad_state",
+            "horizon_ios_run", "horizon_ios_pad_connected",
+            "horizon_ios_pad_disconnected", "horizon_ios_pad_state",
         ):
             self.assertIn(f'"{symbol}"', source)
             self.assertIn(f"fn {symbol}", rust)
@@ -70,15 +68,21 @@ class IOSAppShellTests(unittest.TestCase):
         self.assertIn("crates/horizon-core/src/version.rs", script)
         self.assertNotIn('static let gameVersion = "26.3"', source)
 
-    def test_build_script_builds_all_ios_sources(self):
+    def test_diagnostics_export_redacts_logs_and_avoids_old_bridge(self):
+        source = (ROOT / "ios/App/Diagnostics.swift").read_text()
+        self.assertIn("redactExport", source)
+        self.assertIn("gameFolder: URL.documentsDirectory", source)
+        self.assertNotIn('Bridge.send("diagnostic-log-home")', source)
+
+    def test_build_script_compiles_all_app_sources(self):
         script = (ROOT / "ios/App/build.sh").read_text()
-        self.assertIn("-p horizon-ios", script)
+        self.assertIn("--profile fast --locked -p horizon-ios", script)
         self.assertIn("aarch64-apple-ios-sim", script)
         self.assertIn("aarch64-apple-ios", script)
         self.assertIn("HORIZON_MSA_CLIENT_ID", script)
         for filename in (
             "MicrosoftAuth.swift", "LaunchSession.swift", "PreparedResources.swift",
-            "Modrinth.swift", "AddonStore.swift", "AddonsView.swift"
+            "Modrinth.swift", "AddonStore.swift", "AddonsView.swift", "Diagnostics.swift",
         ):
             self.assertIn(filename, script)
 

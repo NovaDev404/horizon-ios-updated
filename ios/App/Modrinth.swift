@@ -179,13 +179,18 @@ struct AddonDownloader: Sendable {
                     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                     let part = folder.appending(path: ".\(file.filename).part")
                     let final = folder.appending(path: file.filename)
-                    FileManager.default.createFile(atPath: part.path, contents: nil)
+                    try? FileManager.default.removeItem(at: part)
+                    guard FileManager.default.createFile(atPath: part.path, contents: nil) else {
+                        throw ModrinthError(message: "The download could not be staged safely.")
+                    }
                     let handle = try FileHandle(forWritingTo: part)
                     defer { try? handle.close() }
 
                     let (bytes, response) = try await URLSession.shared.bytes(from: file.url)
-                    guard (response as? HTTPURLResponse)?.statusCode == 200 else {
-                        throw ModrinthError(message: "The download failed. Try again.")
+                    guard (response as? HTTPURLResponse)?.statusCode == 200,
+                          response.url?.scheme == "https",
+                          response.url?.host() == "cdn.modrinth.com" else {
+                        throw ModrinthError(message: "The download did not finish on Modrinth's secure CDN.")
                     }
 
                     var hasher = SHA512()

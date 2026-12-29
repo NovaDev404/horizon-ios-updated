@@ -141,6 +141,8 @@ struct LauncherView: View {
                 .tabItem { Label("Play", systemImage: "play.fill") }
             AddonsPanel(store: addons)
                 .tabItem { Label("Add-ons", systemImage: "puzzlepiece.extension.fill") }
+            DiagnosticsPanel()
+                .tabItem { Label("Settings", systemImage: "gearshape") }
         }
         .tint(.cyan)
         .preferredColorScheme(.dark)
