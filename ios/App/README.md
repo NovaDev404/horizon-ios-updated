@@ -35,7 +35,8 @@ not configured; offline single-player and LAN remain available.
   and only replaces the previous folder after validation. The engine still
   performs full output-version and schema validation.
 - Touch input remains in the current renderer. Apple GameController callbacks
-  are forwarded to the existing `horizon_ios_pad_*` C API.
+  are forwarded to the existing `horizon_ios_pad_*` C API. The app also activates
+  a serialized AVAudioSession with mix-with-others and interruption/resumption handling.
 - Modrinth browsing and installation cover resource packs, shaders, data packs and
   supported mod data. Downloads are accepted only from Modrinth CDN and checked
   against the final redirect host, advertised size and SHA-512. The current

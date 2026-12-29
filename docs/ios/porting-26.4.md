@@ -12,6 +12,7 @@ base; the older tree is a feature reference, not a replacement branch.
 | Rust engine entry point | horizon_ios_run in ios/rust/horizon-ios | Existing implementation retained |
 | Touch controls | current renderer and game/interface/touch_input.rs | Existing implementation retained; do not replace with older input path |
 | Apple controller state | horizon_ios_pad_* C exports and Rust gamepad platform state | Connected to GameController framework in ios/App |
+| Audio session | source GameAudio manager | Serial AVAudioSession manager with interruption/resumption handling ported |
 | Native app bundle and Play screen | new ios/App target | Added |
 | Microsoft device-code sign-in | source app's Microsoft → Xbox → Minecraft flow | Ported to Swift; client ID is a fork-owned build setting |
 | Account catalog and secrets | source app AccountStore and Keychain storage | Ported; tokens stay in Keychain |

@@ -87,6 +87,17 @@ class IOSAppShellTests(unittest.TestCase):
         self.assertIn("enum ServerAddress", options)
         self.assertIn("1...65535", options)
 
+    def test_game_audio_session_handles_interruptions(self):
+        source = (ROOT / "ios/App/GameAudio.swift").read_text()
+        app = (ROOT / "ios/App/HorizonApp.swift").read_text()
+        script = (ROOT / "ios/App/build.sh").read_text()
+        self.assertIn("AVAudioSession.sharedInstance()", source)
+        self.assertIn("didBecomeActiveNotification", source)
+        self.assertIn("applyWithRetry", source)
+        self.assertIn("GameAudio.shared.start()", app)
+        self.assertIn("GameAudio.swift", script)
+        self.assertIn("-framework AVFoundation", script)
+
     def test_gallery_uses_the_current_game_screenshot_folder(self):
         source = (ROOT / "ios/App/Gallery.swift").read_text()
         app = (ROOT / "ios/App/HorizonApp.swift").read_text()

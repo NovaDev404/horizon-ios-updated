@@ -305,6 +305,7 @@ struct LauncherView: View {
     private func launchGame() {
         guard !starting, resourcesReady else { return }
         starting = true
+        GameAudio.shared.start()
         Task { @MainActor in
             var sessionFile: URL?
             do {
