@@ -414,9 +414,19 @@ struct LogsSettings: View {
 }
 
 struct DiagnosticsPanel: View {
+    @Binding var offlinePlayerName: String
+
     var body: some View {
         NavigationStack {
             Form {
+                Section("Player") {
+                    TextField("Offline player name", text: $offlinePlayerName)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    Text("Use 1–16 letters, numbers or underscores. This name is used when joining an offline-mode server without a Microsoft account.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
                 Section("Logs") {
                     LogsSettings()
                 }

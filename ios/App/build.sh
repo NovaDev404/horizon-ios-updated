@@ -58,7 +58,7 @@ install_name_tool -id @rpath/libhorizon_ios.dylib "$frameworks/libhorizon_ios.dy
 xcrun --sdk "$sdk" swiftc -parse-as-library -O -target "$swift_target" \
     -framework SwiftUI -framework GameController -framework UIKit -framework Security -framework CryptoKit \
     ios/App/HorizonApp.swift ios/App/AccountStore.swift ios/App/MicrosoftAuth.swift \
-    ios/App/LaunchSession.swift ios/App/PreparedResources.swift \
+    ios/App/LaunchSession.swift ios/App/PreparedResources.swift ios/App/LauncherOptions.swift \
     ios/App/Modrinth.swift ios/App/AddonStore.swift ios/App/AddonsView.swift ios/App/Diagnostics.swift \
     "$frameworks/libhorizon_ios.dylib" \
     -o "$app/Horizon" \

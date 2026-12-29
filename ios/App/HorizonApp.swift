@@ -130,6 +130,9 @@ struct LauncherView: View {
     @State private var starting = false
     @State private var statusMessage: String?
     @State private var errorMessage: String?
+    @AppStorage("horizon.offlinePlayerName") private var offlinePlayerName = "Player"
+    @AppStorage("horizon.selectedWorld") private var selectedWorld = ""
+    @AppStorage("horizon.selectedServer") private var selectedServer = ""
 
     private var documents: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -139,9 +142,13 @@ struct LauncherView: View {
         TabView {
             playTab
                 .tabItem { Label("Play", systemImage: "play.fill") }
+            WorldsPanel(selectedWorld: $selectedWorld, selectedServer: $selectedServer)
+                .tabItem { Label("Worlds", systemImage: "globe.americas") }
+            ServersPanel(selectedServer: $selectedServer, selectedWorld: $selectedWorld)
+                .tabItem { Label("Servers", systemImage: "server.rack") }
             AddonsPanel(store: addons)
                 .tabItem { Label("Add-ons", systemImage: "puzzlepiece.extension.fill") }
-            DiagnosticsPanel()
+            DiagnosticsPanel(offlinePlayerName: $offlinePlayerName)
                 .tabItem { Label("Settings", systemImage: "gearshape") }
         }
         .tint(.cyan)
@@ -301,6 +308,23 @@ struct LauncherView: View {
             do {
                 let resources = documents.appending(path: "resources").path
                 var arguments = ["--resources", resources, "--home", documents.path, "--game-dir", documents.path]
+                if !selectedServer.isEmpty {
+                    guard let server = ServerAddress.validated(selectedServer) else {
+                        throw AuthError("The selected server address is invalid.")
+                    }
+                    arguments += ["--server", server]
+                    if accounts.selected == nil {
+                        guard let name = OfflineName.validated(offlinePlayerName) else {
+                            throw AuthError("Enter a valid offline player name in Settings.")
+                        }
+                        arguments += ["--name", name]
+                    }
+                } else if !selectedWorld.isEmpty {
+                    guard let world = WorldName.validated(selectedWorld) else {
+                        throw AuthError("The selected world name is invalid.")
+                    }
+                    arguments += ["--world", world]
+                }
                 if let account = accounts.selected {
                     let credentials = try await accounts.sessionCredentials(for: account)
                     let file = try LaunchSession.write(

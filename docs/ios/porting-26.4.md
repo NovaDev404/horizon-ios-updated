@@ -18,7 +18,9 @@ base; the older tree is a feature reference, not a replacement branch.
 | Account handover | Horizon 26.4 --session-file contract | Ported; random 0600 session file, no token in argv |
 | Prepared game resources | current engine requires prepared resource tables | Folder import with staged copy; engine validates exact build compatibility |
 | Add-on discovery and installation | source app Modrinth UI / installer | Modrinth browse/install added, filtered to current Minecraft version; UI still to be expanded |
-| Native logs and diagnostics export | source app Diagnostics | Redacted launcher/game log export added; engine bridge status not required for saved logs |
+| Native logs and diagnostics export | source app Diagnostics | Redacted game-log export added; does not depend on old bridge |
+| Saved worlds | source app Worlds | Current `--world` launch option used; world selector and safe create-name flow added |
+| Multiplayer servers | source app Servers | Current `--server` launch option used; address validation and offline `--name` support added |
 | Native launcher ↔ game command bridge | old source queue is integrated into older game loop | Requires a new 26.4 adapter; old runtime module is incompatible |
 | App icons, screenshots, product assets | source has XcodeGen assets | Not yet ported |
 | CI / release packaging | source has a dedicated iOS workflow | Simulator build workflow added; final IPA/release pipeline pending |
@@ -58,9 +60,9 @@ base; the older tree is a feature reference, not a replacement branch.
 
 - Expand Modrinth management with project detail pages, update checks and richer installed-pack controls; test compatibility for all supported add-on types.
 - Expand diagnostics with current in-game status and automatic flush acknowledgement; port release-notes/update UI.
-- Adapt in-game worlds, servers, options and runtime controls without the old
-  game-loop command queue. This likely needs a current engine service API or a
-  lifecycle redesign that lets the app regain control after the game exits.
+- Add live in-game worlds/servers/options/runtime control without the old game-loop
+  queue. Initial saved-world and server launch options are already ported; live
+  control and return-to-launcher flow need a current engine service/lifecycle API.
 - Port the source's app icons, assets, full iPad navigation and release metadata.
 - Add iOS device/simulator functional coverage and finish IPA signing/release automation.
 - Run the simulator build on macOS/Xcode and test a physical device. This environment

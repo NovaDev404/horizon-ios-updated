@@ -74,6 +74,16 @@ class IOSAppShellTests(unittest.TestCase):
         self.assertIn("gameFolder: URL.documentsDirectory", source)
         self.assertNotIn('Bridge.send("diagnostic-log-home")', source)
 
+    def test_world_and_server_launch_arguments_are_validated(self):
+        source = (ROOT / "ios/App/HorizonApp.swift").read_text()
+        options = (ROOT / "ios/App/LauncherOptions.swift").read_text()
+        self.assertIn('"--world"', source)
+        self.assertIn('"--server"', source)
+        self.assertIn('"--name"', source)
+        self.assertIn("enum WorldName", options)
+        self.assertIn("enum ServerAddress", options)
+        self.assertIn("1...65535", options)
+
     def test_build_script_compiles_all_app_sources(self):
         script = (ROOT / "ios/App/build.sh").read_text()
         self.assertIn("--profile fast --locked -p horizon-ios", script)
@@ -82,7 +92,7 @@ class IOSAppShellTests(unittest.TestCase):
         self.assertIn("HORIZON_MSA_CLIENT_ID", script)
         for filename in (
             "MicrosoftAuth.swift", "LaunchSession.swift", "PreparedResources.swift",
-            "Modrinth.swift", "AddonStore.swift", "AddonsView.swift", "Diagnostics.swift",
+            "Modrinth.swift", "AddonStore.swift", "AddonsView.swift", "Diagnostics.swift", "LauncherOptions.swift",
         ):
             self.assertIn(filename, script)
 

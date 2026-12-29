@@ -40,9 +40,12 @@ not configured; offline single-player and LAN remain available.
   supported mod data. Downloads are accepted only from Modrinth CDN and checked
   against the final redirect host, advertised size and SHA-512. The current
   Minecraft version is read from `crates/horizon-core/src/version.rs` at build time.
-- Settings provides a diagnostic text export of the latest game logs. Common tokens,
-  account identifiers, IP addresses, URLs and other sensitive strings are redacted
-  before the file is offered through the iOS document picker.
+- Worlds lists saved worlds and lets you select or name a world to create. Servers
+  stores a target host/port and joins it on Play. The target's `--world`, `--server`
+  and `--name` arguments are used directly; world and server selections are mutually exclusive.
+- Settings includes the offline multiplayer name and a diagnostic text export of the
+  latest game logs. Common tokens, account identifiers, IP addresses, URLs and other
+  sensitive strings are redacted before the file is offered through the iOS document picker.
 
 ## Not yet ported
 
