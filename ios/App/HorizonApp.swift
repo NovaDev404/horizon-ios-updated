@@ -305,7 +305,7 @@ struct LauncherView: View {
     private func launchGame() {
         guard !starting, resourcesReady else { return }
         starting = true
-        Task { @MainActor in
+        Task<Void, Never> { @MainActor in
             var sessionFile: URL?
             do {
                 let resources = documents.appending(path: "resources").path
