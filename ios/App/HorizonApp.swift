@@ -313,18 +313,13 @@ struct LauncherView: View {
                         throw AuthError("The selected server address is invalid.")
                     }
                     arguments += ["--server", server]
-                    if accounts.selected == nil {
-                        guard let name = OfflineName.validated(offlinePlayerName) else {
-                            throw AuthError("Enter a valid offline player name in Settings.")
-                        }
-                        arguments += ["--name", name]
-                    }
                 } else if !selectedWorld.isEmpty {
                     guard let world = WorldName.validated(selectedWorld) else {
                         throw AuthError("The selected world name is invalid.")
                     }
                     arguments += ["--world", world]
                 }
+
                 if let account = accounts.selected {
                     let credentials = try await accounts.sessionCredentials(for: account)
                     let file = try LaunchSession.write(
@@ -332,6 +327,11 @@ struct LauncherView: View {
                     )
                     sessionFile = file
                     arguments += ["--session-file", file.path]
+                } else {
+                    guard let name = OfflineName.validated(offlinePlayerName) else {
+                        throw AuthError("Enter a valid offline player name in Settings.")
+                    }
+                    arguments += ["--name", name]
                 }
                 guard FileManager.default.changeCurrentDirectoryPath(documents.path) else {
                     throw AuthError("Horizon couldn't open its private game folder.")

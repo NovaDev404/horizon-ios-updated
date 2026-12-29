@@ -80,6 +80,8 @@ class IOSAppShellTests(unittest.TestCase):
         self.assertIn('"--world"', source)
         self.assertIn('"--server"', source)
         self.assertIn('"--name"', source)
+        self.assertIn('else {\n                    guard let name = OfflineName.validated(offlinePlayerName)', source)
+        self.assertIn("enum OfflineName", options)
         self.assertIn("enum WorldName", options)
         self.assertIn("enum ServerAddress", options)
         self.assertIn("1...65535", options)

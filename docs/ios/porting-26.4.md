@@ -59,11 +59,11 @@ base; the older tree is a feature reference, not a replacement branch.
 ## Remaining work
 
 - Expand Modrinth management with project detail pages, update checks and richer installed-pack controls; test compatibility for all supported add-on types.
-- Expand diagnostics with current in-game status and automatic flush acknowledgement; port release-notes/update UI.
+- Expand diagnostics with current in-game status and automatic flush acknowledgement; add an optional in-app update banner for new releases.
 - Add live in-game worlds/servers/options/runtime control without the old game-loop
   queue. Initial saved-world and server launch options are already ported; live
   control and return-to-launcher flow need a current engine service/lifecycle API.
-- Port the source's app icons, assets, full iPad navigation and release metadata.
+- Port the source's app icons/assets, complete iPad navigation and release metadata.
 - Add iOS device/simulator functional coverage and finish IPA signing/release automation.
 - Run the simulator build on macOS/Xcode and test a physical device. This environment
   cannot run Apple's iOS SDK, so that verification remains outstanding.
