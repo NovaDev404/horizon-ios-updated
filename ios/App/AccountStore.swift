@@ -33,11 +33,17 @@ final class AccountStore: ObservableObject {
     @Published private(set) var signIn: SignInState = .idle
     private var signInTask: Task<Void, Never>?
 
+    static let offlineSelection = "__horizon_offline__"
+
     @Published var selectedID: String? {
         didSet { UserDefaults.standard.set(selectedID, forKey: "selectedAccount") }
     }
 
-    var selected: Account? { accounts.first { $0.id == selectedID } ?? accounts.first }
+    /// No saved selection defaults to the first account; the explicit offline sentinel stays offline.
+    var selected: Account? {
+        if selectedID == Self.offlineSelection { return nil }
+        return accounts.first { $0.id == selectedID } ?? accounts.first
+    }
 
     init() {
         accounts = Self.loadAccounts()

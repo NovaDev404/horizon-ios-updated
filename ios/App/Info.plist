@@ -25,6 +25,7 @@
     <key>LSSupportsOpeningDocumentsInPlace</key><true/>
     <key>UILaunchScreen</key><dict/>
     <key>HorizonMSAClientID</key><string>$(HORIZON_MSA_CLIENT_ID)</string>
+    <key>HorizonMinecraftVersion</key><string>$(HORIZON_MINECRAFT_VERSION)</string>
     <key>UISupportedInterfaceOrientations</key>
     <array>
         <string>UIInterfaceOrientationLandscapeLeft</string>

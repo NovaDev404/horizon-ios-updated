@@ -35,6 +35,10 @@ not configured; offline single-player and LAN remain available.
   succeeds. The engine still performs its own current-version validation.
 - Touch input remains in the current renderer. Apple GameController callbacks
   are forwarded to the existing `horizon_ios_pad_*` C API.
+- Modrinth browsing and installation cover resource packs, shaders, data packs and
+  supported mod data. Downloads are accepted only from Modrinth CDN and checked
+  against the advertised size and SHA-512. The current Minecraft version is read
+  from `crates/horizon-core/src/version.rs` at build time.
 
 ## Not yet ported
 

@@ -46,6 +46,13 @@ else
     /usr/libexec/PlistBuddy -c "Delete :HorizonMSAClientID" "$app/Info.plist"
 fi
 
+minecraft_version=$(sed -n 's/^pub const VERSION_ID: &str = "\([^"]*\)";/\1/p' crates/horizon-core/src/version.rs)
+if [ -z "$minecraft_version" ]; then
+    echo "Could not read the Minecraft version from crates/horizon-core/src/version.rs" >&2
+    exit 1
+fi
+/usr/libexec/PlistBuddy -c "Set :HorizonMinecraftVersion $minecraft_version" "$app/Info.plist"
+
 cp "target/$rust_target/release/libhorizon_ios.dylib" "$frameworks/"
 install_name_tool -id @rpath/libhorizon_ios.dylib "$frameworks/libhorizon_ios.dylib"
 
