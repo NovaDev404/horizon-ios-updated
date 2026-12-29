@@ -43,16 +43,16 @@ not configured; offline single-player and LAN remain available.
 - Worlds lists saved worlds and lets you select or name a world to create. Servers
   stores a target host/port and joins it on Play. The target's `--world`, `--server`
   and `--name` arguments are used directly; world and server selections are mutually exclusive.
-- Settings includes the offline multiplayer name and a diagnostic text export of the
-  latest game logs. Common tokens, account identifiers, IP addresses, URLs and other
-  sensitive strings are redacted before the file is offered through the iOS document picker.
+- Settings includes the offline multiplayer name, redacted diagnostic export, GitHub
+  release notes and a cached "What's New" feed from this repository's main branch.
+  Release checks link to GitHub releases; they do not silently install an IPA.
 
 ## Not yet ported
 
 This is a working first app-and-game launch path, but it is not yet feature-complete
 against the older launcher. In-game launcher requests (worlds, servers, options and
-runtime status), richer add-on details/update management, release notes/update UI,
-full iPad navigation, source app icons and the final IPA/release pipeline still need
+runtime status), richer add-on details/update management, automatic IPA update
+installation, full iPad navigation, source app icons and the final IPA/release pipeline still need
 to be migrated and tested.
 
 The older overlay bridge cannot be copied directly: it expects a game-loop queue

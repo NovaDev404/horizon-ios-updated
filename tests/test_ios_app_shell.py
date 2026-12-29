@@ -84,6 +84,17 @@ class IOSAppShellTests(unittest.TestCase):
         self.assertIn("enum ServerAddress", options)
         self.assertIn("1...65535", options)
 
+    def test_release_and_changelog_views_use_destination_repository(self):
+        changelog = (ROOT / "ios/App/Changelog.swift").read_text()
+        releases = (ROOT / "ios/App/ReleaseNotes.swift").read_text()
+        build = (ROOT / "ios/App/build.sh").read_text()
+        self.assertIn("NovaDev404/horizon-ios-updated", changelog)
+        self.assertIn("NovaDev404/horizon-ios-updated", releases)
+        self.assertNotIn("Kelly-Inc/horizon-ios", changelog + releases)
+        self.assertIn("ReleaseNotesPanel()", (ROOT / "ios/App/Diagnostics.swift").read_text())
+        self.assertIn("Changelog.swift", build)
+        self.assertIn("ReleaseNotes.swift", build)
+
     def test_build_script_compiles_all_app_sources(self):
         script = (ROOT / "ios/App/build.sh").read_text()
         self.assertIn("--profile fast --locked -p horizon-ios", script)
@@ -92,7 +103,8 @@ class IOSAppShellTests(unittest.TestCase):
         self.assertIn("HORIZON_MSA_CLIENT_ID", script)
         for filename in (
             "MicrosoftAuth.swift", "LaunchSession.swift", "PreparedResources.swift",
-            "Modrinth.swift", "AddonStore.swift", "AddonsView.swift", "Diagnostics.swift", "LauncherOptions.swift",
+            "Modrinth.swift", "AddonStore.swift", "AddonsView.swift", "Diagnostics.swift",
+            "LauncherOptions.swift", "Changelog.swift", "ReleaseNotes.swift",
         ):
             self.assertIn(filename, script)
 

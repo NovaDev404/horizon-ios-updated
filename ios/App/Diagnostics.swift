@@ -430,6 +430,18 @@ struct DiagnosticsPanel: View {
                 Section("Logs") {
                     LogsSettings()
                 }
+                Section("Updates") {
+                    NavigationLink {
+                        ReleaseNotesPanel()
+                    } label: {
+                        Label("Release Notes", systemImage: "doc.text")
+                    }
+                    NavigationLink {
+                        NewsPanel()
+                    } label: {
+                        Label("What's New", systemImage: "sparkles")
+                    }
+                }
                 Section("App") {
                     LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Unknown")
                     LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "Unknown")
