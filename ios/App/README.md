@@ -1,10 +1,8 @@
-# Native iOS app shell
+# Native iOS app
 
-This is the first integration point for bringing the working iOS experience from
-Kelly-Inc/horizon-ios onto the current Horizon 26.4 engine. It embeds the current
-horizon-ios Rust dynamic library, starts the engine from the Play action, and forwards
-Apple GameController input through the C functions that already exist in
-ios/rust/horizon-ios.
+The production app target embeds the current Horizon 26.4 `horizon-ios` dynamic
+library. It uses the existing UIKit/winit game host, touch implementation and Rust
+controller state instead of copying those components from the older fork.
 
 ## Build
 
@@ -13,20 +11,39 @@ On a Mac with Xcode and the Rust iOS targets installed:
     ios/App/build.sh simulator
     ios/App/build.sh device
 
-The app bundle is written to target/ios-app/<mode>/Horizon.app. The simulator build
-uses an ad-hoc signature. A device build is unsigned unless IOS_SIGNING_IDENTITY is
-set to a certificate available to codesign on that Mac.
+The bundle is written to `target/ios-app/<mode>/Horizon.app`. The simulator build
+uses an ad-hoc signature. A device build is unsigned unless
+`IOS_SIGNING_IDENTITY` is set to a certificate available to `codesign` on that Mac.
 
-## Current integration boundary
+Set `HORIZON_MSA_CLIENT_ID` in the environment when building to enable Microsoft
+sign-in. This must be an Azure public-client app registration owned by this fork,
+with Mojang's Minecraft API approval. The old fork's app ID is deliberately not
+reused. Without this variable, the account UI explains that Microsoft sign-in is
+not configured; offline single-player and LAN remain available.
 
-The target repository already had the engine entry point, UIKit/winit integration,
-touch controls, and Rust-side controller state. This shell wires a native Play screen
-and the GameController callbacks into those existing pieces.
+## Launcher behaviour
 
-This is not yet the complete native launcher port. Microsoft account management,
-prepared-game-file downloads/import, add-on management, diagnostics export, and the
-old launcher's in-game request/response bridge still need to be adapted to the
-current app lifecycle. The old overlay launcher cannot be copied directly: it expects
-an engine-owned queue and a game-loop module that the 26.4 tree no longer has.
-docs/ios/porting-26.4.md tracks the remaining port and compatibility decisions.
-ios/sim remains available as a small engine-only simulator host.
+- Microsoft device-code sign-in, account selection and Keychain-backed credentials
+  are implemented in `AccountStore.swift` and `MicrosoftAuth.swift`.
+- On Play, the selected Minecraft access token is written to a fresh, random,
+  0600-permission session file in Application Support. The game receives only
+  `--session-file PATH`; it reads and deletes the file. Expired leftovers are
+  removed after the engine's two-minute acceptance window.
+- Prepared resources can be imported from a directory selected through Files.
+  The import checks the expected table files, rejects symbolic links, copies to
+  a staging directory, and swaps the directory into place only after the copy
+  succeeds. The engine still performs its own current-version validation.
+- Touch input remains in the current renderer. Apple GameController callbacks
+  are forwarded to the existing `horizon_ios_pad_*` C API.
+
+## Not yet ported
+
+This is a real app-and-game launch path, but it is not yet feature-complete against
+the older launcher. Modrinth browsing and add-on installation, in-game launcher
+requests (worlds, servers, options and runtime status), diagnostics export, release
+notes/update UI, full iPad navigation, source app icons and the final IPA/release
+pipeline still need to be migrated and tested.
+
+The older overlay bridge cannot be copied directly: it expects a game-loop queue
+and a return-to-launcher lifecycle that the Horizon 26.4 event loop no longer has.
+See `docs/ios/porting-26.4.md` for the compatibility decisions and remaining work.

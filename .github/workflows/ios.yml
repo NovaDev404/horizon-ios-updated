@@ -28,6 +28,8 @@ jobs:
         with:
           targets: aarch64-apple-ios-sim
       - name: Build app
+        env:
+          HORIZON_MSA_CLIENT_ID: ${{ vars.HORIZON_MSA_CLIENT_ID }}
         run: sh ios/App/build.sh simulator
       - name: Upload app bundle
         uses: actions/upload-artifact@v4

@@ -37,12 +37,23 @@ frameworks="$app/Frameworks"
 rm -rf "$app"
 mkdir -p "$frameworks"
 cp ios/App/Info.plist "$app/Info.plist"
+
+# The app registration belongs to the fork owner. Never ship the older fork's
+# client ID or substitute Horizon upstream's ID.
+if [ -n "${HORIZON_MSA_CLIENT_ID:-}" ]; then
+    /usr/libexec/PlistBuddy -c "Set :HorizonMSAClientID $HORIZON_MSA_CLIENT_ID" "$app/Info.plist"
+else
+    /usr/libexec/PlistBuddy -c "Delete :HorizonMSAClientID" "$app/Info.plist"
+fi
+
 cp "target/$rust_target/release/libhorizon_ios.dylib" "$frameworks/"
 install_name_tool -id @rpath/libhorizon_ios.dylib "$frameworks/libhorizon_ios.dylib"
 
 xcrun --sdk "$sdk" swiftc -parse-as-library -O -target "$swift_target" \
-    -framework SwiftUI -framework GameController -framework UIKit \
-    ios/App/HorizonApp.swift "$frameworks/libhorizon_ios.dylib" \
+    -framework SwiftUI -framework GameController -framework UIKit -framework Security \
+    ios/App/HorizonApp.swift ios/App/AccountStore.swift ios/App/MicrosoftAuth.swift \
+    ios/App/LaunchSession.swift ios/App/PreparedResources.swift \
+    "$frameworks/libhorizon_ios.dylib" \
     -o "$app/Horizon" \
     -Xlinker -rpath -Xlinker @executable_path/Frameworks \
     -Xlinker -stack_size -Xlinker 0x4000000
