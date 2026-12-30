@@ -198,8 +198,7 @@ impl Game<'_> {
         {
             return None;
         }
-        let old = chunk.biome(pos[0], pos[1], pos[2]);
-        self.journal_biome(pos, old);
+        self.journal_biome(pos);
         let qy =
             ((pos[1] - self.world.bottom_y()) >> 2).clamp(0, self.world.layout().height() / 4 - 1);
         self.world.chunks.mutate_chunk(key, |chunk| {
@@ -513,7 +512,7 @@ impl Game<'_> {
                 let state = self.world.block(p[0], p[1], p[2]);
                 let name = self.data_block_name(p);
                 let Some(table) =
-                    world_items!(self).block_loot_table(self.pack.assets.registry, state)
+                    world_items!(self).block_loot_table(&self.pack.assets.registry, state)
                 else {
                     // LootCommand.dropBlockLoot: the block's name
                     // (Block.getName()), not its registry id.

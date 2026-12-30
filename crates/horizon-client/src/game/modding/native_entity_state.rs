@@ -93,6 +93,14 @@ impl Game<'_> {
         }
     }
 
+    /// A player's pose and `getScale`, on either side. None for any other entity.
+    pub(super) fn native_player_pose_and_scale(&self, entity: EntityRef) -> Option<(Pose, f32)> {
+        match self.native_own_state_body(entity)? {
+            Body::Player(p) => Some((p.pose, p.scale)),
+            _ => None,
+        }
+    }
+
     fn native_target_body(&self, target: Target) -> Option<Body<'_>> {
         Some(match target {
             Target::Player => Body::Player(self.player.as_ref()?),
@@ -283,7 +291,13 @@ impl Game<'_> {
             | Target::Trident(id) => id,
             _ => return None,
         };
-        Some(self.portals.entities.get(&id).map_or(0, |p| p.cooldown))
+        Some(
+            self.portals
+                .level
+                .entities
+                .get(&id)
+                .map_or(0, |p| p.cooldown),
+        )
     }
     /// `Entity.setPortalCooldown`: writes the value `entity_portal_cooldown`
     /// reads, where that read keeps it — the level's portal state for the
@@ -316,7 +330,7 @@ impl Game<'_> {
                 {
                     return false;
                 }
-                self.portals.entities.entry(id).or_default().cooldown = ticks;
+                self.portals.level.entities.entry(id).or_default().cooldown = ticks;
                 true
             }
             Some(Target::Mob(id))
@@ -327,7 +341,7 @@ impl Game<'_> {
             | Some(Target::Tnt(id))
             | Some(Target::Rocket(id))
             | Some(Target::Trident(id)) => {
-                self.portals.entities.entry(id).or_default().cooldown = ticks;
+                self.portals.level.entities.entry(id).or_default().cooldown = ticks;
                 true
             }
             _ => false,
@@ -832,7 +846,7 @@ impl Game<'_> {
     }
     /// Locates a live mob by id without scanning `self.mobs` when the resident
     /// table or client mob index already points to its row.
-    fn native_mob_by_id(&self, id: u32) -> Option<&Mob> {
+    pub(super) fn native_mob_by_id(&self, id: u32) -> Option<&Mob> {
         use horizon_client::join_seq::residency::Kind;
         if let Some(at) = self
             .resident_entities
@@ -1539,6 +1553,7 @@ mod tests {
             game.next_entity += 1;
             let falling = game.next_entity;
             game.falling.push(Box::new(FallingBlock {
+                random: FallingBlock::initial_random().0,
                 on_ground: false,
                 support: Default::default(),
                 attachment_lifetime: Default::default(),
@@ -1592,7 +1607,7 @@ mod tests {
                 .insert((0, 0), Arc::new(Chunk::empty(0, 0)));
             game.settings.simulation_distance = 4;
             game.settings.render_distance = 12;
-            let registry = game.pack.assets.registry;
+            let registry = &game.pack.assets.registry;
             let stone = registry.default_state("minecraft:stone").unwrap();
             let portal = registry.default_state("minecraft:nether_portal").unwrap();
             let zombie = game
@@ -1708,6 +1723,7 @@ mod tests {
             game.next_entity += 1;
             let id = game.next_entity;
             game.falling.push(Box::new(FallingBlock {
+                random: FallingBlock::initial_random().0,
                 on_ground: false,
                 support: Default::default(),
                 attachment_lifetime: Default::default(),
@@ -2425,6 +2441,7 @@ mod tests {
                         position: [4.5, 64.0, 4.5],
                         velocity: [0.0; 3],
                         rotation: [0.0, 0.0],
+                        on_ground: false,
                         uuid,
                         base: Default::default(),
                         custom_name: None,
@@ -2480,30 +2497,8 @@ mod detonate_tests {
         with_game(|game| {
             game.options.dedicated = Some(Vec::new());
             let id = game.take_entity_id();
-            game.tnts.push(super::super::tnt::PrimedTnt {
-                ticks: 0,
-                attachment_lifetime: Default::default(),
-                rotation: [0.0, 0.0],
-                join: Default::default(),
-                id,
-                position: Vec3::ZERO,
-                previous: Vec3::ZERO,
-                velocity: Vec3::ZERO,
-                fuse: 80,
-                on_ground: false,
-                support: Default::default(),
-                in_water: false,
-                stuck: Vec3::ZERO,
-                fall_distance: 0.0,
-                owner: None,
-                guest: None,
-                primer: None,
-                no_gravity: false,
-                power: 4.0,
-                used_portal: false,
-                block_state: None,
-                size_answer: None,
-            });
+            let (tnt, _) = super::super::tnt::PrimedTnt::new_with_uuid(id, Vec3::ZERO);
+            game.tnts.push(tnt);
             game.native_joins_flush(false, 0);
             game.native_joins_flush(false, 0);
             let id = game.tnts.last().unwrap().id;
@@ -2607,30 +2602,8 @@ mod fuse_tests {
         with_game(|game| {
             game.options.dedicated = Some(Vec::new());
             let id = game.take_entity_id();
-            game.tnts.push(super::super::tnt::PrimedTnt {
-                ticks: 0,
-                attachment_lifetime: Default::default(),
-                rotation: [0.0, 0.0],
-                join: Default::default(),
-                id,
-                position: Vec3::ZERO,
-                previous: Vec3::ZERO,
-                velocity: Vec3::ZERO,
-                fuse: 80,
-                on_ground: false,
-                support: Default::default(),
-                in_water: false,
-                stuck: Vec3::ZERO,
-                fall_distance: 0.0,
-                owner: None,
-                guest: None,
-                primer: None,
-                no_gravity: false,
-                power: 4.0,
-                used_portal: false,
-                block_state: None,
-                size_answer: None,
-            });
+            let (tnt, _) = super::super::tnt::PrimedTnt::new_with_uuid(id, Vec3::ZERO);
+            game.tnts.push(tnt);
             game.native_joins_flush(false, 0);
             game.native_joins_flush(false, 0);
             let id = game.tnts.last().unwrap().id;

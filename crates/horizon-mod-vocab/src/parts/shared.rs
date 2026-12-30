@@ -52,6 +52,15 @@ impl<P: ?Sized> Clone for Attached<P> {
 }
 
 // no wire: process-local registration and dispatch storage contains trait objects and owning-mod identities.
+#[derive(Clone)]
+pub(crate) struct RegisteredRecipeSerializer {
+    pub(crate) owner: usize,
+    pub(crate) recipe_type: String,
+    pub(crate) handler: crate::RecipeOwner,
+    pub(crate) special: bool,
+}
+
+// no wire: process-local registration and dispatch storage contains trait objects and owning-mod identities.
 /// Every mod's parts, by the id of the thing they are attached to, in dispatch order.
 #[derive(Clone, Default)]
 // exhaustive: its fields are private, so mods cannot build or destructure it
@@ -141,7 +150,7 @@ pub struct Parts {
     /// Separately declared mod recipe types.
     pub(crate) recipe_types: HashMap<Box<str>, usize>,
     /// Serializer IDs, their produced recipe types and retained owners.
-    pub(crate) recipe_serializers: HashMap<Box<str>, (usize, String, crate::RecipeOwner)>,
+    pub(crate) recipe_serializers: HashMap<Box<str>, RegisteredRecipeSerializer>,
     /// Entity selector tokens the mods registered, by name, in registration order.
     pub(crate) entity_selectors: Vec<EntitySelectorInfo>,
     /// Frozen raw payload declarations and their sole receiving owners.
@@ -188,17 +197,14 @@ pub(crate) struct TagParts {
 mod registration_state;
 pub(crate) use registration_state::Installed;
 
-pub(crate) fn requested_keys() -> &'static horizon_mod_runtime::registry_keys::Requests {
+#[path = "shared/lookup.rs"]
+mod lookup;
+pub use lookup::*;
+
+pub(crate) fn requested_keys() -> Lookup<horizon_mod_runtime::registry_keys::Requests> {
     static EMPTY: LazyLock<horizon_mod_runtime::registry_keys::Requests> =
         LazyLock::new(Default::default);
-    installed().map_or(&EMPTY, |installed| &installed.registry_keys)
-}
-
-pub(crate) static INSTALLED: OnceLock<Installed> = OnceLock::new();
-#[cfg(any(test, feature = "testing"))]
-thread_local! {
-    /// Tests install their own parts per thread, as they do their mods (`TEST_MODS`).
-    pub(crate) static TEST_PARTS: Cell<Option<&'static Installed>> = const { Cell::new(None) };
+    installed_field(&EMPTY, |installed| &installed.registry_keys)
 }
 #[cfg(test)]
 thread_local! {
@@ -207,24 +213,25 @@ thread_local! {
 pub(crate) static NO_PARTS: LazyLock<Parts> = LazyLock::new(Parts::default);
 
 /// The validity context travels with the owning game's lookup table.
+#[cfg_attr(any(test, feature = "testing"), derive(Clone, Default))]
 pub(crate) struct GamePartsLookup {
     pub(super) parts: Option<Rc<Parts>>,
     pub(super) game_thread: bool,
     pre_world: bool,
+}
+#[cfg(any(test, feature = "testing"))]
+impl GamePartsLookup {
+    /// Re-registration invalidates tag bindings, not the owning thread's role.
+    pub(crate) fn detach(&mut self) -> Self {
+        let parts = self.parts.take();
+        Self { parts, ..*self }
+    }
 }
 thread_local! {
     /// The per-game table and the context that determines which fallback is valid.
     pub(crate) static GAME_PARTS: RefCell<GamePartsLookup> = const { RefCell::new(GamePartsLookup {
         parts: None, game_thread: false, pre_world: false,
     }) };
-}
-
-pub(crate) fn installed() -> Option<&'static Installed> {
-    #[cfg(any(test, feature = "testing"))]
-    if let Some(installed) = TEST_PARTS.get() {
-        return Some(installed);
-    }
-    INSTALLED.get()
 }
 
 /// Whether any installed part subscribes to a scoped hook, or a mixin patched its native function.
@@ -245,6 +252,9 @@ pub fn has_scoped_hook(hook: HookId) -> bool {
 pub enum PartsRef {
     /// The process-wide table.
     Shared(&'static Parts),
+    /// A test dispatch may outlive the scope that installed its table.
+    #[cfg(any(test, feature = "testing"))]
+    Fixture(Lookup<Parts>),
     /// This game thread's table.
     Game(Rc<Parts>),
     /// The table the server published for its world generation, as this thread holds it.
@@ -256,6 +266,8 @@ impl std::ops::Deref for PartsRef {
     fn deref(&self) -> &Parts {
         match self {
             Self::Shared(parts) => parts,
+            #[cfg(any(test, feature = "testing"))]
+            Self::Fixture(parts) => parts,
             Self::Game(parts) => parts,
             Self::Worldgen(parts) => parts,
         }
@@ -398,7 +410,7 @@ pub(crate) fn try_parts(
                 .to_owned(),
         });
     }
-    Ok(PartsRef::Shared(&installed.keys))
+    Ok(installed_keys(installed))
 }
 
 /// Enter a worldless game context, discarding the previous world's table.
@@ -694,6 +706,37 @@ mod lookup_context_tests {
         clear_game_parts();
         assert!(second.load(Ordering::Relaxed));
     }
+    #[test]
+    fn rebuilding_a_fixture_preserves_its_game_but_not_its_old_tag_bindings() {
+        use super::super::{install_input, installation::InstalledInput};
+        crate::testing::with_parts_scope(|| {
+            mark_game_thread();
+            install_input(InstalledInput::default());
+            let released = Arc::new(AtomicBool::new(false));
+            install_resolved_parts(Some(table(released.clone())));
+            let old = GAME_PARTS.with_borrow(|game| Rc::downgrade(game.parts.as_ref().unwrap()));
+            let failed: Result<(), ()> = crate::testing::rebuild_parts(|| {
+                install_input(InstalledInput::default());
+                GAME_PARTS.with_borrow(|game| assert!(game.game_thread && game.parts.is_none()));
+                Err(())
+            });
+            assert!(failed.is_err());
+            GAME_PARTS.with_borrow(|game| {
+                assert!(Rc::ptr_eq(
+                    game.parts.as_ref().unwrap(),
+                    &old.upgrade().unwrap()
+                ));
+            });
+            crate::testing::rebuild_parts(|| {
+                install_input(InstalledInput::default());
+                Ok::<_, ()>(())
+            })
+            .unwrap();
+            GAME_PARTS.with_borrow(|game| assert!(game.game_thread && game.parts.is_none()));
+            assert!(released.load(Ordering::Relaxed));
+        });
+    }
+
     #[test]
     fn unsubscribed_scoped_dispatch_never_looks_up_parts() {
         struct Level;
