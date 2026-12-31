@@ -123,6 +123,7 @@ struct LauncherView: View {
     @StateObject private var accounts = AccountStore()
     @StateObject private var addons = AddonStore()
 
+    @State private var tab: LauncherMainTab = .play
     @State private var showingAccounts = false
     @State private var showingResourcePicker = false
     @State private var resourcesReady = PreparedResources.isInstalled
@@ -130,6 +131,7 @@ struct LauncherView: View {
     @State private var starting = false
     @State private var statusMessage: String?
     @State private var errorMessage: String?
+
     @AppStorage("horizon.offlinePlayerName") private var offlinePlayerName = "Player"
     @AppStorage("horizon.selectedWorld") private var selectedWorld = ""
     @AppStorage("horizon.selectedServer") private var selectedServer = ""
@@ -138,26 +140,62 @@ struct LauncherView: View {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     }
 
+    private var minecraftVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "HorizonMinecraftVersion") as? String ?? "26.4.1"
+    }
+
     var body: some View {
-        TabView {
-            playTab
-                .tabItem { Label("Play", systemImage: "play.fill") }
-            WorldsPanel(selectedWorld: $selectedWorld, selectedServer: $selectedServer)
-                .tabItem { Label("Worlds", systemImage: "globe.americas") }
-            GalleryPanel()
-                .tabItem { Label("Gallery", systemImage: "photo.on.rectangle") }
-            ServersPanel(selectedServer: $selectedServer, selectedWorld: $selectedWorld)
-                .tabItem { Label("Servers", systemImage: "server.rack") }
+        TabView(selection: $tab) {
+            LauncherPlayScreen(
+                version: minecraftVersion,
+                resourcesReady: resourcesReady,
+                installing: importingResources,
+                starting: starting,
+                statusMessage: statusMessage,
+                account: accounts.selected,
+                addonCount: addons.installed.count,
+                onAccounts: { showingAccounts = true },
+                onInstall: { showingResourcePicker = true },
+                onPlay: launchGame,
+                onRemove: removePreparedResources
+            )
+            .tabItem { Label("Play", systemImage: "play.fill") }
+            .tag(LauncherMainTab.play)
+
             AddonsPanel(store: addons)
                 .tabItem { Label("Add-ons", systemImage: "puzzlepiece.extension.fill") }
-            DiagnosticsPanel(offlinePlayerName: $offlinePlayerName)
-                .tabItem { Label("Settings", systemImage: "gearshape") }
+                .tag(LauncherMainTab.addons)
+
+            LauncherSettingsScreen(
+                accounts: accounts,
+                offlinePlayerName: $offlinePlayerName,
+                selectedWorld: $selectedWorld,
+                selectedServer: $selectedServer
+            )
+            .tabItem { Label("Settings", systemImage: "gearshape.fill") }
+            .tag(LauncherMainTab.settings)
+
+            LauncherSearchScreen(
+                store: addons,
+                onAccounts: { showingAccounts = true },
+                onSettings: { tab = .settings },
+                onAddons: { tab = .addons }
+            )
+            .tabItem { Label("Search", systemImage: "magnifyingglass") }
+            .tag(LauncherMainTab.search)
         }
-        .tint(.cyan)
-        .preferredColorScheme(.dark)
+        .tint(KellyLauncherTheme.accent)
         .task { controllers.start() }
         .sheet(isPresented: $showingAccounts) {
-            AccountsSheet(accounts: accounts).presentationDetents([.medium, .large])
+            NavigationStack {
+                LauncherAccountsScreen(accounts: accounts)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { showingAccounts = false }
+                        }
+                    }
+            }
+            .presentationDetents([.medium, .large])
         }
         .fileImporter(
             isPresented: $showingResourcePicker,
@@ -172,107 +210,6 @@ struct LauncherView: View {
             Button("OK", role: .cancel) { errorMessage = nil }
         } message: {
             Text(errorMessage ?? "")
-        }
-    }
-
-    private var playTab: some View {
-        NavigationStack {
-            ZStack {
-                LinearGradient(
-                    colors: [Color(red: 0.025, green: 0.07, blue: 0.16),
-                             Color(red: 0.015, green: 0.025, blue: 0.065)],
-                    startPoint: .topLeading, endPoint: .bottomTrailing
-                )
-                .ignoresSafeArea()
-
-                ScrollView {
-                    VStack(spacing: 22) {
-                        VStack(spacing: 8) {
-                            Image(systemName: "cube.transparent")
-                                .font(.system(size: 58, weight: .light))
-                                .foregroundStyle(Color.cyan)
-                            Text("Horizon")
-                                .font(.system(size: 40, weight: .bold, design: .rounded))
-                                .foregroundStyle(.white)
-                            Text("JAVA EDITION")
-                                .font(.system(size: 11, weight: .semibold, design: .rounded))
-                                .tracking(4)
-                                .foregroundStyle(.white.opacity(0.6))
-                        }
-                        .padding(.top, 28)
-
-                        VStack(alignment: .leading, spacing: 12) {
-                            HStack {
-                                Label("Game files", systemImage: "folder").font(.headline)
-                                Spacer()
-                                Label(resourcesReady ? "Ready" : "Not installed",
-                                      systemImage: resourcesReady ? "checkmark.circle.fill" : "exclamationmark.circle")
-                                    .font(.caption.weight(.medium))
-                                    .foregroundStyle(resourcesReady ? .green : .orange)
-                            }
-                            Text("Import a prepared resources folder for Minecraft \(Bundle.main.object(forInfoDictionaryKey: "HorizonMinecraftVersion") as? String ?? "26.4.1"). Horizon checks the exact data version when the game starts.")
-                                .font(.footnote).foregroundStyle(.white.opacity(0.67))
-                            Button { showingResourcePicker = true } label: {
-                                Label(importingResources ? "Importing…" : "Import prepared resources folder",
-                                      systemImage: "square.and.arrow.down")
-                                    .font(.subheadline.weight(.semibold))
-                                    .frame(maxWidth: .infinity).frame(height: 46)
-                                    .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
-                                    .foregroundStyle(.white)
-                            }
-                            .disabled(importingResources || starting)
-                            if importingResources, let statusMessage {
-                                HStack(spacing: 8) {
-                                    ProgressView().tint(.cyan)
-                                    Text(statusMessage).font(.caption).foregroundStyle(.white.opacity(0.65))
-                                }
-                            }
-                        }
-                        .padding(16)
-                        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 18))
-
-                        HStack(spacing: 12) {
-                            Image(systemName: accounts.selected == nil ? "person.crop.circle" : "person.crop.circle.fill")
-                                .font(.system(size: 28)).foregroundStyle(.cyan)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(accounts.selected?.name ?? "Offline play").font(.headline)
-                                Text(accounts.selected == nil
-                                     ? "Single-player and LAN are available offline"
-                                     : "Microsoft account selected")
-                                    .font(.caption).foregroundStyle(.white.opacity(0.58))
-                            }
-                            Spacer()
-                            Button(accounts.selected == nil ? "Sign In" : "Accounts") {
-                                showingAccounts = true
-                            }
-                            .font(.subheadline.weight(.semibold)).tint(.cyan)
-                        }
-                        .padding(16)
-                        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 18))
-
-                        Button(action: launchGame) {
-                            HStack(spacing: 10) {
-                                if starting { ProgressView().tint(.black) } else { Image(systemName: "play.fill") }
-                                Text(starting ? "Starting…" : "Play")
-                                    .font(.system(size: 18, weight: .semibold, design: .rounded))
-                            }
-                            .frame(maxWidth: 420).frame(height: 58)
-                            .background(resourcesReady && !starting ? Color.cyan : Color.gray.opacity(0.45),
-                                        in: RoundedRectangle(cornerRadius: 18))
-                            .foregroundStyle(.black)
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(starting || !resourcesReady)
-
-                        Text("Touch controls and supported game controllers are available in-game.")
-                            .font(.footnote).foregroundStyle(.white.opacity(0.5))
-                            .multilineTextAlignment(.center).frame(maxWidth: 440)
-                    }
-                    .frame(maxWidth: 560).frame(maxWidth: .infinity)
-                    .padding(.horizontal, 22).padding(.bottom, 30)
-                }
-            }
-            .toolbar(.hidden, for: .navigationBar)
         }
     }
 
@@ -298,6 +235,15 @@ struct LauncherView: View {
                     errorMessage = error.localizedDescription
                 }
             }
+        }
+    }
+
+    private func removePreparedResources() {
+        do {
+            try FileManager.default.removeItem(at: PreparedResources.destination)
+            resourcesReady = false
+        } catch {
+            errorMessage = error.localizedDescription
         }
     }
 
@@ -356,110 +302,6 @@ struct LauncherView: View {
                 LaunchSession.remove(sessionFile)
                 starting = false
                 errorMessage = error.localizedDescription
-            }
-        }
-    }
-}
-
-private struct AccountsSheet: View {
-    @ObservedObject var accounts: AccountStore
-    @Environment(\.openURL) private var openURL
-    @State private var copiedCode = false
-    @State private var pendingRemoval: Account?
-
-    var body: some View {
-        NavigationStack {
-            List {
-                Section("Signed-in accounts") {
-                    if accounts.accounts.isEmpty {
-                        Text("No Microsoft account is saved. Single-player and LAN play can still be used offline.")
-                            .foregroundStyle(.secondary)
-                    }
-                    ForEach(accounts.accounts) { account in
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(account.name).font(.headline)
-                                Text(account.id).font(.caption2).foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            if accounts.selected?.id == account.id {
-                                Image(systemName: "checkmark.circle.fill").foregroundStyle(.tint)
-                            }
-                            Button("Select") { accounts.selectedID = account.id }
-                                .buttonStyle(.borderless)
-                        }
-                        .swipeActions {
-                            Button("Sign Out", role: .destructive) { pendingRemoval = account }
-                        }
-                    }
-                }
-                Section {
-                    Button {
-                        copiedCode = false
-                        accounts.startSignIn()
-                    } label: { Label("Add Microsoft account", systemImage: "plus") }
-                    Button("Play offline") {
-                        accounts.selectedID = AccountStore.offlineSelection
-                        accounts.cancelSignIn()
-                    }
-                } footer: {
-                    Text("Account tokens are stored in the iOS Keychain. A short-lived private session file is created only when Play is pressed.")
-                }
-                signInSection
-            }
-            .navigationTitle("Accounts")
-            .navigationBarTitleDisplayMode(.inline)
-            .confirmationDialog(
-                "Sign out of \(pendingRemoval?.name ?? "this account")?",
-                isPresented: Binding(get: { pendingRemoval != nil }, set: { if !$0 { pendingRemoval = nil } }),
-                titleVisibility: .visible,
-                presenting: pendingRemoval
-            ) { account in
-                Button("Sign Out", role: .destructive) {
-                    accounts.signOut(account)
-                    pendingRemoval = nil
-                }
-            } message: { _ in
-                Text("This removes the saved sign-in from this device. Game files and worlds are not deleted.")
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var signInSection: some View {
-        switch accounts.signIn {
-        case .idle:
-            EmptyView()
-        case .requestingCode:
-            Section {
-                HStack(spacing: 10) { ProgressView(); Text("Requesting a Microsoft sign-in code…") }
-            }
-        case .code(let code):
-            Section("Complete Microsoft sign-in") {
-                Text("Open \(code.verificationUri.host() ?? "microsoft.com/link") and enter this code:")
-                    .font(.footnote).foregroundStyle(.secondary)
-                Text(code.userCode)
-                    .font(.system(size: 28, weight: .bold, design: .monospaced))
-                    .textSelection(.enabled).frame(maxWidth: .infinity)
-                Button {
-                    UIPasteboard.general.string = code.userCode
-                    copiedCode = true
-                    openURL(code.verificationUri)
-                } label: {
-                    Label(copiedCode ? "Code copied — open Microsoft" : "Copy code and open Microsoft",
-                          systemImage: "arrow.up.right")
-                }
-                Button("Cancel sign-in", role: .cancel) { accounts.cancelSignIn() }
-            }
-        case .finishing(let message):
-            Section {
-                HStack(spacing: 10) { ProgressView(); Text(message) }
-            }
-        case .failed(let message):
-            Section("Sign-in failed") {
-                Text(message).foregroundStyle(.red)
-                Button("Try again") { accounts.startSignIn() }
-                Button("Dismiss") { accounts.cancelSignIn() }
             }
         }
     }
