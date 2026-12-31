@@ -74,12 +74,13 @@ struct AddonsView: View {
         case .idle, .loading:
             if store.results.isEmpty { ProgressView() }
         case .failed(let message):
-            ContentUnavailableView(
-                "Couldn't reach Modrinth",
-                systemImage: "wifi.exclamationmark",
-                description: Text(message),
-                actions: { Button("Try Again") { Task { await store.search() } } }
-            )
+            ContentUnavailableView {
+                Label("Couldn't reach Modrinth", systemImage: "wifi.exclamationmark")
+            } description: {
+                Text(message)
+            } actions: {
+                Button("Try Again") { Task { await store.search() } }
+            }
         case .loaded:
             if store.results.isEmpty {
                 if store.query.isEmpty {
