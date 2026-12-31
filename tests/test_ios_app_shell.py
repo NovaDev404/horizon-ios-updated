@@ -155,6 +155,18 @@ class IOSAppShellTests(unittest.TestCase):
     def test_launcher_uses_kelly_navigation_structure(self):
         app = (ROOT / "ios/App/HorizonApp.swift").read_text()
         ui = (ROOT / "ios/App/LauncherUI.swift").read_text()
+        self.assertIn("horizontalSizeClass == .regular", app)
+        self.assertIn("NavigationSplitView", app)
+        self.assertIn("navigationItem(", app)
+        self.assertIn('Image("LauncherHero")', ui)
+        hero_catalog = ROOT / "ios/App/Assets.xcassets/LauncherHero.imageset/Contents.json"
+        self.assertTrue(hero_catalog.is_file())
+        self.assertTrue((hero_catalog.parent / "hero.jpg").stat().st_size > 100_000)
+        icon_catalog = ROOT / "ios/App/Assets.xcassets/AppIcon.appiconset/Contents.json"
+        import json
+        icon_data = json.loads(icon_catalog.read_text())
+        for image in icon_data["images"]:
+            self.assertTrue((icon_catalog.parent / image["filename"]).is_file(), image["filename"])
         for tab in ("LauncherMainTab.play", "LauncherMainTab.addons",
                     "LauncherMainTab.settings", "LauncherMainTab.search"):
             self.assertIn(tab, app)

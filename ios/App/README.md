@@ -19,6 +19,11 @@ On a Mac with Xcode and the Rust iOS targets installed:
     ios/App/build.sh device
     ios/App/build.sh ipa
 
+The Play hero uses Kelly-Inc's original `hero.jpg` artwork. iPad uses the
+original launcher's split navigation rail/detail layout; iPhone keeps the
+bottom-tab layout. The AppIcon asset catalogue is the same icon artwork as
+Kelly-Inc's source and is compiled into `Assets.car` by `actool`.
+
 The app bundle is written to `target/ios-app/<mode>/Horizon.app`. The simulator
 build uses an ad-hoc signature. The `device` mode builds an app bundle and only
 signs it when `IOS_SIGNING_IDENTITY` is explicitly set. The `ipa` mode always
