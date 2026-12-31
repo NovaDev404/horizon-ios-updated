@@ -407,14 +407,13 @@ private struct MicrosoftSignInSheet: View {
                     }
                     .frame(maxHeight: .infinity)
                 case .failed(let message):
-                    ContentUnavailableView(
-                        "Sign-in didn't finish",
-                        systemImage: "exclamationmark.triangle",
-                        description: Text(message),
-                        actions: {
-                            Button("Try Again") { accounts.startSignIn() }
-                        }
-                    )
+                    ContentUnavailableView {
+                        Label("Sign-in didn't finish", systemImage: "exclamationmark.triangle")
+                    } description: {
+                        Text(message)
+                    } actions: {
+                        Button("Try Again") { accounts.startSignIn() }
+                    }
                 }
             }
             .padding(24)
@@ -535,7 +534,9 @@ struct LauncherSearchScreen: View {
                     }
                     Section("Modrinth") {
                         switch phase {
-                        case .idle, .loading where hits.isEmpty:
+                        case .idle:
+                            ProgressView().frame(maxWidth: .infinity)
+                        case .loading where hits.isEmpty:
                             ProgressView().frame(maxWidth: .infinity)
                         case .failed(let message):
                             Label(message, systemImage: "wifi.exclamationmark")
