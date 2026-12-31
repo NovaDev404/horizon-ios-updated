@@ -134,6 +134,18 @@ class IOSAppShellTests(unittest.TestCase):
         self.assertIn("Horizon-iOS-Unsigned-IPA", workflow)
         self.assertLess(workflow.index("unsigned-ipa:"), workflow.index("simulator:"))
 
+    def test_launcher_uses_kelly_navigation_structure(self):
+        app = (ROOT / "ios/App/HorizonApp.swift").read_text()
+        ui = (ROOT / "ios/App/LauncherUI.swift").read_text()
+        for tab in ("LauncherMainTab.play", "LauncherMainTab.addons",
+                    "LauncherMainTab.settings", "LauncherMainTab.search"):
+            self.assertIn(tab, app)
+        for view in ("LauncherPlayScreen", "LauncherAccountsScreen",
+                     "LauncherSettingsScreen", "LauncherSearchScreen"):
+            self.assertIn(view, app)
+        self.assertIn("LauncherPlayerHead", ui)
+        self.assertIn("AddonDetailView", (ROOT / "ios/App/AddonsView.swift").read_text())
+
     def test_build_script_compiles_all_app_sources(self):
         script = (ROOT / "ios/App/build.sh").read_text()
         self.assertIn("--profile fast --locked -p horizon-ios", script)
