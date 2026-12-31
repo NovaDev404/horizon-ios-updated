@@ -134,6 +134,12 @@ class IOSAppShellTests(unittest.TestCase):
         self.assertIn("Horizon-iOS-Unsigned-IPA", workflow)
         self.assertLess(workflow.index("unsigned-ipa:"), workflow.index("simulator:"))
 
+    def test_modrinth_unavailable_view_uses_ios17_builder(self):
+        source = (ROOT / "ios/App/AddonsView.swift").read_text()
+        self.assertIn("ContentUnavailableView {", source)
+        self.assertIn("} description: {", source)
+        self.assertIn("} actions: {", source)
+
     def test_launcher_uses_kelly_navigation_structure(self):
         app = (ROOT / "ios/App/HorizonApp.swift").read_text()
         ui = (ROOT / "ios/App/LauncherUI.swift").read_text()
