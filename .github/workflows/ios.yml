@@ -1,6 +1,16 @@
 name: iOS build
 
 on:
+  push:
+    branches:
+      - horizon-ios
+    paths:
+      - "ios/**"
+      - "crates/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "tests/**"
+      - ".github/workflows/ios.yml"
   pull_request:
     paths:
       - "ios/**"
