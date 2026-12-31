@@ -1,8 +1,41 @@
 import Foundation
 
 enum PreparedResources {
-    static let requiredFiles = ["horizon-resources.json", "registries.json"]
+    // Keep these in step with crates/horizon-prepare/src/facts.rs (OUTPUT_VERSION 6,
+    // SCHEMA 7). The engine remains the final authority at startup.
+    static let requiredFiles = [
+        "horizon-resources.json",
+        "horizon-prepare.json",
+        "attributes.json",
+        "block-behaviours.json",
+        "cached-collision.nbt",
+        "command-registries.json",
+        "commands.json",
+        "creative-inventory.json",
+        "damage-catalog.json",
+        "datafix-tables.json",
+        "entity-models.json",
+        "entity-types.json",
+        "facts.json",
+        "gameplay-facts.json",
+        "items.json",
+        "landing-definitions.json",
+        "mob-data.json",
+        "model-states.json",
+        "movement-properties.nbt",
+        "occlusion.nbt",
+        "player-float-ids.json",
+        "registries.json",
+        "render-definitions.json",
+        "worldgen/block_flags.json"
+    ]
+    private static let expectedSchema = 7
+    private static let expectedOutputVersion = 6
     private static let damagedReportMarker = "horizon-report-damaged"
+
+    private static var expectedMinecraftVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "HorizonMinecraftVersion") as? String ?? "26.4.1"
+    }
 
     static var destination: URL {
         URL.documentsDirectory.appending(path: "resources", directoryHint: .isDirectory)
@@ -17,9 +50,38 @@ enum PreparedResources {
     /// The game remains authoritative for output-version and full schema validation.
     private static func isPrepared(at folder: URL) -> Bool {
         let manager = FileManager.default
-        guard let manifest = try? Data(contentsOf: folder.appending(path: "horizon-resources.json")),
-              (try? JSONSerialization.jsonObject(with: manifest)) != nil,
+        guard let manifestData = try? Data(contentsOf: folder.appending(path: "horizon-resources.json")),
+              let manifest = try? JSONSerialization.jsonObject(with: manifestData) as? [String: Any],
+              (manifest["schema"] as? NSNumber)?.intValue == expectedSchema,
+              manifest["minecraft"] as? String == expectedMinecraftVersion,
+              let stampData = try? Data(contentsOf: folder.appending(path: "horizon-prepare.json")),
+              let stamp = try? JSONSerialization.jsonObject(with: stampData) as? [String: Any],
+              (stamp["output_version"] as? NSNumber)?.intValue == expectedOutputVersion else {
+            return false
+        }
+        guard requiredFiles.allSatisfy({ manager.fileExists(atPath: folder.appending(path: $0).path) }),
               isWholeJSON(folder.appending(path: "registries.json")) else {
+            return false
+        }
+        let presets = folder.appending(path: "worldgen/presets.json")
+        let biomeParameters = folder.appending(path: "worldgen/biome_parameters", directoryHint: .isDirectory)
+        let hasBiomeParameters = (try? manager.contentsOfDirectory(atPath: biomeParameters.path).isEmpty) == false
+        guard manager.fileExists(atPath: presets.path) || hasBiomeParameters else { return false }
+        let requiredAssets = [
+            "assets/minecraft/resourcepacks/programmer_art.zip",
+            "assets/minecraft/resourcepacks/high_contrast.zip",
+            "assets/minecraft/textures/gui/title/background/panorama_0.png",
+            "assets/minecraft/textures/gui/title/background/panorama_1.png",
+            "assets/minecraft/textures/gui/title/background/panorama_2.png",
+            "assets/minecraft/textures/gui/title/background/panorama_3.png",
+            "assets/minecraft/textures/gui/title/background/panorama_4.png",
+            "assets/minecraft/textures/gui/title/background/panorama_5.png",
+            "assets/minecraft/textures/gui/title/background/panorama_overlay.png",
+            "assets/minecraft/font/unifont.zip",
+            "assets/pack.mcmeta",
+            "assets/minecraft/sounds.json"
+        ]
+        guard requiredAssets.allSatisfy({ manager.fileExists(atPath: folder.appending(path: $0).path) }) else {
             return false
         }
         if manager.fileExists(atPath: folder.appending(path: damagedReportMarker).path),
@@ -63,7 +125,7 @@ enum PreparedResources {
         }
         try rejectSymbolicLinks(in: source)
         guard isPrepared(at: source) else {
-            throw AuthError("This folder is not a complete prepared Horizon resources folder for the current game.")
+            throw AuthError("This folder is not a complete Horizon 26.4.1 resources folder (schema 7, output version 6). Prepare it again with the matching Horizon release.")
         }
 
         let documents = URL.documentsDirectory

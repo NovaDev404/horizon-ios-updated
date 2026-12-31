@@ -56,7 +56,10 @@ class IOSAppShellTests(unittest.TestCase):
 
     def test_resources_follow_the_current_engine_startup_gate(self):
         source = (ROOT / "ios/App/PreparedResources.swift").read_text()
-        self.assertIn('"horizon-resources.json", "registries.json"', source)
+        self.assertIn('"horizon-resources.json"', source)
+        self.assertIn('"worldgen/block_flags.json"', source)
+        self.assertIn("expectedSchema = 7", source)
+        self.assertIn("expectedOutputVersion = 6", source)
         self.assertIn("horizon-report-damaged", source)
         self.assertIn("isWholeJSON", source)
         self.assertIn(".resources-importing", source)
