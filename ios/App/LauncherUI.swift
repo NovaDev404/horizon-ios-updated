@@ -547,13 +547,18 @@ struct LauncherSearchScreen: View {
                                 .foregroundStyle(.secondary)
                         default:
                             ForEach(hits) { hit in
-                                searchResult(hit)
+                                NavigationLink(value: hit) {
+                                    AddonRow(hit: hit)
+                                }
                             }
                         }
                     }
                 }
             }
             .navigationTitle("Search")
+            .navigationDestination(for: ModrinthHit.self) {
+                AddonDetailView(hit: $0, kind: $0.kind ?? .mod)
+            }
         }
         .searchable(text: $query, prompt: "Settings, add-ons")
         .task(id: trimmed) {
