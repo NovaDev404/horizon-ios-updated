@@ -122,6 +122,7 @@ struct LauncherView: View {
     @StateObject private var controllers = GameControllerBridge()
     @StateObject private var accounts = AccountStore()
     @StateObject private var addons = AddonStore()
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     @State private var tab: LauncherMainTab = .play
     @State private var showingAccounts = false
@@ -145,46 +146,52 @@ struct LauncherView: View {
     }
 
     var body: some View {
-        TabView(selection: $tab) {
-            LauncherPlayScreen(
-                version: minecraftVersion,
-                resourcesReady: resourcesReady,
-                installing: importingResources,
-                starting: starting,
-                statusMessage: statusMessage,
-                account: accounts.selected,
-                addonCount: addons.installed.count,
-                onAccounts: { showingAccounts = true },
-                onInstall: { showingResourcePicker = true },
-                onPlay: launchGame,
-                onRemove: removePreparedResources
-            )
-            .tabItem { Label("Play", systemImage: "play.fill") }
-            .tag(LauncherMainTab.play)
-
-            AddonsView()
-                .environmentObject(addons)
-                .tabItem { Label("Add-ons", systemImage: "puzzlepiece.extension.fill") }
-                .tag(LauncherMainTab.addons)
-
-            LauncherSettingsScreen(
-                accounts: accounts,
-                offlinePlayerName: $offlinePlayerName,
-                selectedWorld: $selectedWorld,
-                selectedServer: $selectedServer
-            )
-            .tabItem { Label("Settings", systemImage: "gearshape.fill") }
-            .tag(LauncherMainTab.settings)
-
-            LauncherSearchScreen(
-                store: addons,
-                onAccounts: { showingAccounts = true },
-                onSettings: { tab = .settings },
-                onAddons: { tab = .addons }
-            )
-            .environmentObject(addons)
-            .tabItem { Label("Search", systemImage: "magnifyingglass") }
-            .tag(LauncherMainTab.search)
+        Group {
+            if horizontalSizeClass == .regular {
+                NavigationSplitView {
+                    VStack(alignment: .leading, spacing: 28) {
+                        HStack(spacing: 12) {
+                            Image(systemName: "cube.transparent")
+                                .font(.system(size: 30, weight: .light))
+                                .foregroundStyle(KellyLauncherTheme.accent)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Horizon").font(.system(.title3, design: .rounded).bold())
+                                Text("JAVA EDITION").font(.caption2.weight(.medium)).tracking(1.5).foregroundStyle(.secondary)
+                            }
+                        }
+                        .padding(.horizontal, 12)
+                        VStack(spacing: 8) {
+                            navigationItem(.play, title: "Play", icon: "play.fill")
+                            navigationItem(.addons, title: "Add-ons", icon: "puzzlepiece.extension.fill")
+                            navigationItem(.settings, title: "Settings", icon: "gearshape.fill")
+                            navigationItem(.search, title: "Search", icon: "magnifyingglass")
+                        }
+                        Spacer()
+                    }
+                    .padding(20)
+                    .padding(.top, 12)
+                    .background(Color(uiColor: .systemGroupedBackground))
+                    .navigationSplitViewColumnWidth(min: 210, ideal: 240, max: 280)
+                } detail: {
+                    selectedTabView
+                }
+                .navigationSplitViewStyle(.balanced)
+            } else {
+                TabView(selection: $tab) {
+                    playTab
+                        .tabItem { Label("Play", systemImage: "play.fill") }
+                        .tag(LauncherMainTab.play)
+                    addonsTab
+                        .tabItem { Label("Add-ons", systemImage: "puzzlepiece.extension.fill") }
+                        .tag(LauncherMainTab.addons)
+                    settingsTab
+                        .tabItem { Label("Settings", systemImage: "gearshape.fill") }
+                        .tag(LauncherMainTab.settings)
+                    searchTab
+                        .tabItem { Label("Search", systemImage: "magnifyingglass") }
+                        .tag(LauncherMainTab.search)
+                }
+            }
         }
         .tint(KellyLauncherTheme.accent)
         .task { controllers.start() }
@@ -213,6 +220,75 @@ struct LauncherView: View {
         } message: {
             Text(errorMessage ?? "")
         }
+    }
+
+    @ViewBuilder
+    private var selectedTabView: some View {
+        switch tab {
+        case .play: playTab
+        case .addons: addonsTab
+        case .settings: settingsTab
+        case .search: searchTab
+        }
+    }
+
+    private var playTab: some View {
+        LauncherPlayScreen(
+            version: minecraftVersion,
+            resourcesReady: resourcesReady,
+            installing: importingResources,
+            starting: starting,
+            statusMessage: statusMessage,
+            account: accounts.selected,
+            addonCount: addons.installed.count,
+            onAccounts: { showingAccounts = true },
+            onInstall: { showingResourcePicker = true },
+            onPlay: launchGame,
+            onRemove: removePreparedResources
+        )
+    }
+
+    private var addonsTab: some View {
+        AddonsView().environmentObject(addons)
+    }
+
+    private var settingsTab: some View {
+        LauncherSettingsScreen(
+            accounts: accounts,
+            offlinePlayerName: $offlinePlayerName,
+            selectedWorld: $selectedWorld,
+            selectedServer: $selectedServer
+        )
+    }
+
+    private var searchTab: some View {
+        LauncherSearchScreen(
+            store: addons,
+            onAccounts: { showingAccounts = true },
+            onSettings: { tab = .settings },
+            onAddons: { tab = .addons }
+        )
+        .environmentObject(addons)
+    }
+
+    private func navigationItem(_ destination: LauncherMainTab, title: String, icon: String) -> some View {
+        Button {
+            tab = destination
+        } label: {
+            Label(title, systemImage: icon)
+                .font(.system(.body, design: .rounded).weight(tab == destination ? .semibold : .medium))
+                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                .padding(.horizontal, 16)
+                .foregroundStyle(tab == destination ? KellyLauncherTheme.accent : Color.secondary)
+                .background(
+                    tab == destination ? KellyLauncherTheme.notice : .clear,
+                    in: RoundedRectangle(cornerRadius: 18)
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("launcher-nav-\(String(describing: destination))")
+        .accessibilityAddTraits(tab == destination ? .isSelected : [])
     }
 
     private func importResources(_ result: Result<[URL], Error>) {
