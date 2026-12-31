@@ -485,6 +485,13 @@ struct LauncherSettingsScreen: View {
 
 /// Search combines launcher destinations with Modrinth results, following Kelly-Inc's
 /// searchable launcher index without changing the current add-on installation backend.
+private struct LauncherShortcut: Identifiable {
+    let title: String
+    let detail: String
+    let symbol: String
+    var id: String { title }
+}
+
 struct LauncherSearchScreen: View {
     @ObservedObject var store: AddonStore
     let onAccounts: () -> Void
@@ -497,14 +504,14 @@ struct LauncherSearchScreen: View {
 
     private var trimmed: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    private var shortcuts: [(String, String, String)] {
+    private var shortcuts: [LauncherShortcut] {
         [
-            ("Accounts", "Account", "person.crop.circle"),
-            ("Add-ons", "Browse and manage Modrinth add-ons", "puzzlepiece.extension"),
-            ("Settings", "Preferences, logs and release notes", "gearshape"),
-            ("Worlds", "Choose or create a saved world", "globe.americas"),
-            ("Servers", "Choose a multiplayer server", "server.rack"),
-            ("Screenshots", "View and share screenshots", "photo.on.rectangle")
+            LauncherShortcut(title: "Accounts", detail: "Account", symbol: "person.crop.circle"),
+            LauncherShortcut(title: "Add-ons", detail: "Browse and manage Modrinth add-ons", symbol: "puzzlepiece.extension"),
+            LauncherShortcut(title: "Settings", detail: "Preferences, logs and release notes", symbol: "gearshape"),
+            LauncherShortcut(title: "Worlds", detail: "Choose or create a saved world", symbol: "globe.americas"),
+            LauncherShortcut(title: "Servers", detail: "Choose a multiplayer server", symbol: "server.rack"),
+            LauncherShortcut(title: "Screenshots", detail: "View and share screenshots", symbol: "photo.on.rectangle")
         ]
     }
 
@@ -517,11 +524,11 @@ struct LauncherSearchScreen: View {
                     }
                 } else {
                     let matches = shortcuts.filter {
-                        ($0.0 + " " + $0.1).localizedCaseInsensitiveContains(trimmed)
+                        ($0.title + " " + $0.detail).localizedCaseInsensitiveContains(trimmed)
                     }
                     if !matches.isEmpty {
                         Section("Launcher") {
-                            ForEach(matches, id: \.0) { item in
+                            ForEach(matches) { item in
                                 shortcut(item)
                             }
                         }
@@ -573,27 +580,27 @@ struct LauncherSearchScreen: View {
 
     @ViewBuilder
     private var shortcutRows: some View {
-        ForEach(shortcuts, id: \.0) { item in
+        ForEach(shortcuts) { item in
             shortcut(item)
         }
     }
 
     @ViewBuilder
-    private func shortcut(_ item: (String, String, String)) -> some View {
+    private func shortcut(_ item: LauncherShortcut) -> some View {
         Button {
-            switch item.0 {
+            switch item.title {
             case "Accounts": onAccounts()
             case "Add-ons": onAddons()
             default: onSettings()
             }
         } label: {
             HStack(spacing: 12) {
-                Image(systemName: item.2)
+                Image(systemName: item.symbol)
                     .frame(width: 28)
                     .foregroundStyle(.secondary)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(item.0).foregroundStyle(.primary)
-                    Text(item.1).font(.caption).foregroundStyle(.secondary)
+                    Text(item.title).foregroundStyle(.primary)
+                    Text(item.detail).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
