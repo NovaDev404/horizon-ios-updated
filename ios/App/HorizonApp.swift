@@ -162,7 +162,8 @@ struct LauncherView: View {
             .tabItem { Label("Play", systemImage: "play.fill") }
             .tag(LauncherMainTab.play)
 
-            AddonsPanel(store: addons)
+            AddonsView()
+                .environmentObject(addons)
                 .tabItem { Label("Add-ons", systemImage: "puzzlepiece.extension.fill") }
                 .tag(LauncherMainTab.addons)
 
@@ -181,6 +182,7 @@ struct LauncherView: View {
                 onSettings: { tab = .settings },
                 onAddons: { tab = .addons }
             )
+            .environmentObject(addons)
             .tabItem { Label("Search", systemImage: "magnifyingglass") }
             .tag(LauncherMainTab.search)
         }
