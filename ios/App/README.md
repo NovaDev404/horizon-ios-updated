@@ -1,8 +1,15 @@
 # Native iOS app
 
-The production app target embeds the current Horizon 26.4 `horizon-ios` dynamic
-library. It uses the existing UIKit/winit game host, touch implementation and Rust
-controller state instead of copying those components from the older fork.
+The production app embeds the current Horizon iOS game framework. The launcher UI
+follows the structure and interaction style of
+[Kelly-Inc/horizon-ios](https://github.com/Kelly-Inc/horizon-ios): Play, Add-ons,
+Settings and Search; a large Play hero; the Minecraft account button and skin head;
+device details; searchable Modrinth browsing; project details; and a separate
+installed add-ons page.
+
+This is a UI and workflow port, not a copy of the old game runtime. The iOS host,
+touch input, GameController bridge, audio session, game launch and resource
+validation remain aligned with the current Horizon engine.
 
 ## Build
 
@@ -20,51 +27,58 @@ builds for physical arm64 devices, skips signing and provisioning, and packages
 GitHub Actions uploads this unsigned IPA as the primary build artifact; the
 Simulator job is a separate secondary check.
 
-Set `HORIZON_MSA_CLIENT_ID` in the environment when building to enable Microsoft
-sign-in. This must be an Azure public-client app registration owned by this fork,
-with Mojang's Minecraft API approval. The old fork's app ID is deliberately not
-reused. Without this variable, the account UI explains that Microsoft sign-in is
-not configured; offline single-player and LAN remain available.
+Set `HORIZON_MSA_CLIENT_ID` in the environment to enable Microsoft sign-in. This
+must be a public-client app registration owned by this fork, with the required
+Minecraft API approval. Kelly-Inc's client ID is deliberately not reused.
+Without this setting, offline single-player and LAN remain available.
 
 ## Launcher behaviour
 
+- The launcher uses the Kelly-Inc four-tab structure: Play, Add-ons, Settings
+  and Search. The Play screen has the hero, account/skin control, Play action and
+  device/game details. Add-ons has searchable project browsing, detail pages,
+  downloads, progress, cancellation and an installed list.
 - Microsoft device-code sign-in, account selection and Keychain-backed credentials
   are implemented in `AccountStore.swift` and `MicrosoftAuth.swift`.
 - On Play, the selected Minecraft access token is written to a fresh, random,
   0600-permission session file in Application Support. The game receives only
   `--session-file PATH`; it reads and deletes the file. Expired leftovers are
   removed after the engine's two-minute acceptance window.
-- Prepared resources can be imported from a directory selected through Files.
-  The import checks the manifest, registry report and readable top-level JSON
-  reports required by the current engine, rejects symbolic links, stages the copy
-  and only replaces the previous folder after validation. The engine still
-  performs full output-version and schema validation.
+- Game resources are installed by importing a prepared resource folder through
+  Files. The import checks the current engine's manifest and registry reports,
+  validates readable top-level JSON reports, rejects symbolic links, stages the
+  copy and only replaces the previous folder after validation. Horizon performs
+  its own full output-version and schema validation at startup.
+- The older Kelly-Inc encrypted asset downloader is not copied as-is: it is
+  pinned to Minecraft 26.3 and prepared-resource output version 5, whereas this
+  branch runs Minecraft 26.4.1 and expects output version 6. Reusing it would
+  install incompatible game data. A matching 26.4.1 download source and installer
+  still need to be integrated before the Play screen can offer the same one-tap
+  prepared-data download.
 - Touch input remains in the current renderer. Apple GameController callbacks
   are forwarded to the existing `horizon_ios_pad_*` C API. The app also activates
-  a serialized AVAudioSession with mix-with-others and interruption/resumption handling.
-- Modrinth browsing and installation cover resource packs, shaders, data packs and
-  supported mod data. Downloads are accepted only from Modrinth CDN and checked
-  against the final redirect host, advertised size and SHA-512. The current
-  Minecraft version is read from `crates/horizon-core/src/version.rs` at build time.
-- Worlds lists saved worlds and lets you select or name a world to create. Gallery
-  reads screenshots saved by the current game from Documents/screenshots, with
-  thumbnail/full-size viewing, sharing and safe delete.
-- Servers stores a target host/port and joins it on Play. The target's `--world`,
-  `--server` and `--name` arguments are used directly; world and server selections
-  are mutually exclusive.
-- Settings includes the offline player name, redacted diagnostic export, GitHub release
-  notes and a cached "What's New" feed from this repository's main branch. The offline
-  name is passed for all offline launches, not just multiplayer joins.
-  Release checks link to GitHub releases; they do not silently install an IPA.
+  a serialized AVAudioSession with mix-with-others and interruption/resumption
+  handling.
+- Modrinth browsing and installation cover resource packs, shaders, data packs
+  and supported mod data. Downloads are accepted only from Modrinth CDN and
+  checked against the final redirect host, advertised size and SHA-512. The
+  current Minecraft version is read from `crates/horizon-core/src/version.rs`
+  at build time.
+- Worlds, servers and screenshots remain available from Settings. The current
+  `--world`, `--server`, `--name` and `--session-file` launch contracts are
+  used directly; world and server selections are mutually exclusive.
+- Settings retains offline player-name configuration, redacted diagnostic export,
+  release notes and the What's New feed. Release checks link to GitHub releases;
+  they do not silently install an IPA.
 
-## Not yet ported
+## Compatibility boundary
 
-This is a working first app-and-game launch path, but it is not yet feature-complete
-against the older launcher. Live in-game controls/options and runtime status, richer add-on details/update
-management, automatic IPA update
-installation, full iPad navigation, source app icons and the final IPA/release pipeline still need
-to be migrated and tested.
+The old launcher's overlay bridge expects a game-loop queue and a return-to-launcher
+lifecycle that the current Horizon event loop no longer has. The app therefore
+starts the current game through `horizon_ios_run` and does not copy the old
+`horizon_launcher_present` bridge unchanged. Live in-game option controls and
+return-to-launcher behaviour need a new API designed for the current engine.
 
-The older overlay bridge cannot be copied directly: it expects a game-loop queue
-and a return-to-launcher lifecycle that the Horizon 26.4 event loop no longer has.
-See `docs/ios/porting-26.4.md` for the compatibility decisions and remaining work.
+The unsigned IPA build is implemented, but simulator and physical-device launch,
+resource installation and account sign-in still need end-to-end verification on
+Apple hardware.
