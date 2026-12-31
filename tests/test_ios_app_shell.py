@@ -140,6 +140,15 @@ class IOSAppShellTests(unittest.TestCase):
         self.assertIn("} description: {", source)
         self.assertIn("} actions: {", source)
 
+    def test_launcher_unavailable_view_and_search_phase_are_swiftui_compatible(self):
+        source = (ROOT / "ios/App/LauncherUI.swift").read_text()
+        self.assertIn('ContentUnavailableView {', source)
+        self.assertIn('} description: {', source)
+        self.assertIn('} actions: {', source)
+        self.assertIn('case .idle:', source)
+        self.assertIn('case .loading where hits.isEmpty:', source)
+        self.assertNotIn('case .idle, .loading where hits.isEmpty:', source)
+
     def test_launcher_uses_kelly_navigation_structure(self):
         app = (ROOT / "ios/App/HorizonApp.swift").read_text()
         ui = (ROOT / "ios/App/LauncherUI.swift").read_text()
