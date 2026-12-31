@@ -86,15 +86,21 @@ struct LauncherPlayScreen: View {
 
     private var hero: some View {
         ZStack(alignment: .bottomLeading) {
-            LinearGradient(
-                colors: [
-                    Color(red: 0.055, green: 0.22, blue: 0.25),
-                    Color(red: 0.025, green: 0.09, blue: 0.13),
-                    Color(red: 0.018, green: 0.035, blue: 0.055)
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
+            GeometryReader { proxy in
+                Image("LauncherHero")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+                    .clipped()
+            }
+            .overlay {
+                LinearGradient(
+                    colors: [.black.opacity(0.08), .black.opacity(0.76)],
+                    startPoint: .topTrailing,
+                    endPoint: .bottomLeading
+                )
+            }
+            .accessibilityHidden(true)
 
             Circle()
                 .fill(KellyLauncherTheme.accent.opacity(0.26))
