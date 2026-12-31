@@ -13,12 +13,12 @@ base; the older tree is a feature reference, not a replacement branch.
 | Touch controls | current renderer and game/interface/touch_input.rs | Existing implementation retained; do not replace with older input path |
 | Apple controller state | horizon_ios_pad_* C exports and Rust gamepad platform state | Connected to GameController framework in ios/App |
 | Audio session | source GameAudio manager | Serial AVAudioSession manager with interruption/resumption handling ported |
-| Native app bundle and Play screen | new ios/App target | Added |
+| Native app bundle and Play screen | Kelly-Inc native launcher | Four-tab Play / Add-ons / Settings / Search navigation, Play hero, account/skin control and device details adapted to the current engine |
 | Microsoft device-code sign-in | source app's Microsoft → Xbox → Minecraft flow | Ported to Swift; client ID is a fork-owned build setting |
 | Account catalog and secrets | source app AccountStore and Keychain storage | Ported; tokens stay in Keychain |
 | Account handover | Horizon 26.4 --session-file contract | Ported; random 0600 session file, no token in argv |
-| Prepared game resources | current engine requires prepared resource tables | Folder import with staged copy; engine validates exact build compatibility |
-| Add-on discovery and installation | source app Modrinth UI / installer | Modrinth browse/install added, filtered to current Minecraft version; UI still to be expanded |
+| Prepared game resources | current engine requires prepared resource tables | Current-engine folder import with staged copy and validation; the old one-tap encrypted downloader is not reused because it targets 26.3/output version 5, not 26.4.1/output version 6 |
+| Add-on discovery and installation | Kelly-Inc Modrinth screens | Searchable browse, project detail, install/progress/retry and installed-addons list, using the current Modrinth downloader |
 | Native logs and diagnostics export | source app Diagnostics | Redacted game-log export added; does not depend on old bridge |
 | Saved worlds | source app Worlds | Current `--world` launch option used; world selector and safe create-name flow added |
 | Multiplayer servers | source app Servers | Current `--server` launch option used; address validation and offline `--name` support added |
@@ -60,12 +60,13 @@ base; the older tree is a feature reference, not a replacement branch.
 
 ## Remaining work
 
-- Expand Modrinth management with project detail pages, update checks and richer installed-pack controls; test compatibility for all supported add-on types.
+- Provide a version-6 / Minecraft-26.4.1 prepared-resource download source and port the old install experience onto it. Do not use the 26.3 encrypted file list or output-version-5 installer.
 - Expand diagnostics with current in-game status and automatic flush acknowledgement; add an optional in-app update banner for new releases.
 - Add live in-game worlds/servers/options/runtime control without the old game-loop
   queue. Initial saved-world and server launch options are already ported; live
   control and return-to-launcher flow need a current engine service/lifecycle API.
-- Port the remaining source app assets, complete iPad navigation and release metadata.
+- Port the remaining source app visual assets and refine iPad navigation and release metadata.
+- Add Modrinth update checks and richer installed-pack controls; test compatibility for all supported add-on types.
 - Add iOS device functional coverage and test installation through the intended signing/sideloading workflow. The unsigned device IPA build and CI artifact are now implemented.
 - Run the simulator build on macOS/Xcode and test a physical device. This environment
   cannot run Apple's iOS SDK, so that verification remains outstanding.
