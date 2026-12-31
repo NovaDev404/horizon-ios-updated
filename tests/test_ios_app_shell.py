@@ -105,7 +105,8 @@ class IOSAppShellTests(unittest.TestCase):
         self.assertIn("O_NOFOLLOW", source)
         self.assertIn("func thumbnail(maxPixelSize:", source)
         self.assertIn("copyForSharing", source)
-        self.assertIn("GalleryPanel()", app)
+        launcher_ui = (ROOT / "ios/App/LauncherUI.swift").read_text()
+        self.assertIn("GalleryPanel()", launcher_ui)
         self.assertIn("func remove()", source)
 
     def test_release_and_changelog_views_use_destination_repository(self):
@@ -142,7 +143,7 @@ class IOSAppShellTests(unittest.TestCase):
         for filename in (
             "MicrosoftAuth.swift", "LaunchSession.swift", "PreparedResources.swift",
             "Modrinth.swift", "AddonStore.swift", "AddonsView.swift", "Diagnostics.swift",
-            "LauncherOptions.swift", "Changelog.swift", "ReleaseNotes.swift", "Gallery.swift",
+            "LauncherOptions.swift", "Changelog.swift", "ReleaseNotes.swift", "Gallery.swift", "LauncherUI.swift",
         ):
             self.assertIn(filename, script)
 
