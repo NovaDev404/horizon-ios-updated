@@ -69,7 +69,7 @@ xcrun --sdk "$sdk" swiftc -parse-as-library -O -target "$swift_target" \
     ios/App/LaunchSession.swift ios/App/PreparedResources.swift ios/App/LauncherOptions.swift \
     ios/App/Modrinth.swift ios/App/AddonStore.swift ios/App/AddonsView.swift ios/App/Diagnostics.swift \
     ios/App/Changelog.swift ios/App/ReleaseNotes.swift \
-    ios/App/Gallery.swift ios/App/GameAudio.swift \
+    ios/App/Gallery.swift ios/App/GameAudio.swift ios/App/LauncherUI.swift \
     "$frameworks/libhorizon_ios.dylib" \
     -o "$app/Horizon" \
     -Xlinker -rpath -Xlinker @executable_path/Frameworks \
