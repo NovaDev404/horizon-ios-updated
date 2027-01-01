@@ -97,9 +97,9 @@ struct LauncherPlayScreen: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 8) {
-                    hero.frame(height: 520)
-                    details.padding(.horizontal, 20)
+                VStack(spacing: 28) {
+                    hero.frame(height: 540)
+                    details.padding(.horizontal, 20).padding(.top, 4)
                 }
                 .padding(.bottom, 32)
             }
@@ -144,7 +144,7 @@ struct LauncherPlayScreen: View {
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 12) {
-                Text("Minecraft \\(version)")
+                Text("Minecraft \(version)")
                     .font(.subheadline.weight(.semibold))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
