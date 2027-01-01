@@ -49,17 +49,27 @@ Without this setting, offline single-player and LAN remain available.
   0600-permission session file in Application Support. The game receives only
   `--session-file PATH`; it reads and deletes the file. Expired leftovers are
   removed after the engine's two-minute acceptance window.
-- Game resources are installed by importing a prepared resource folder through
-  Files. The import checks the current engine's manifest and registry reports,
-  validates readable top-level JSON reports, rejects symbolic links, stages the
-  copy and only replaces the previous folder after validation. Horizon performs
-  its own full output-version and schema validation at startup.
-- The older Kelly-Inc encrypted asset downloader is not copied as-is: it is
-  pinned to Minecraft 26.3 and prepared-resource output version 5, whereas this
-  branch runs Minecraft 26.4.1 and expects output version 6. Reusing it would
-  install incompatible game data. A matching 26.4.1 download source and installer
-  still need to be integrated before the Play screen can offer the same one-tap
-  prepared-data download.
+- Game resources install automatically on first launch. The app checks the
+  versioned Horizon `manifest.json`, downloads the facts archive from its declared
+  URL, and verifies its SHA-256, size, facts schema and Horizon output version.
+  It then resolves the pinned Minecraft version from Mojang's official
+  `piston-meta` manifest, verifies the version JSON SHA-1, and checks the client
+  JAR and asset-index SHA-1/size values against both Mojang's metadata and the
+  Horizon manifest.
+- Asset objects are downloaded from
+  `https://resources.download.minecraft.net/{first-two-hash-characters}/{sha1}`
+  and stored under the normal `assets/objects` layout. Downloads are chunked
+  with HTTP Range requests and retained as `.partial` files so a retry resumes
+  from the last complete chunk. Every cached or downloaded file is rechecked
+  against the expected size and hash. Horizon's own `horizon_prepare::facts::assemble`
+  function verifies the facts archive's internal index and per-table SHA-256
+  values, reconstructs the prepared resources from the official client JAR and
+  asset store, and imports sounds. The resulting folder is passed through the
+  existing schema 7 / output version 6 validator and transactionally installed.
+- This is the native iOS client, not a desktop Java launcher. Java libraries,
+  platform natives and a JRE are not launch inputs for this iOS app, so they are
+  deliberately not downloaded. The manual Files import remains available from
+  the installation error alert.
 - Touch input remains in the current renderer. Apple GameController callbacks
   are forwarded to the existing `horizon_ios_pad_*` C API. The app also activates
   a serialized AVAudioSession with mix-with-others and interruption/resumption

@@ -189,9 +189,44 @@ class IOSAppShellTests(unittest.TestCase):
         for filename in (
             "MicrosoftAuth.swift", "LaunchSession.swift", "PreparedResources.swift",
             "Modrinth.swift", "AddonStore.swift", "AddonsView.swift", "Diagnostics.swift",
-            "LauncherOptions.swift", "Changelog.swift", "ReleaseNotes.swift", "Gallery.swift", "LauncherUI.swift",
+            "LauncherOptions.swift", "Changelog.swift", "ReleaseNotes.swift", "Gallery.swift", "LauncherUI.swift", "ResourceInstaller.swift",
         ):
             self.assertIn(filename, script)
+    
+    def test_resource_installer_uses_the_pinned_manifest_and_official_mojang_files(self):
+        installer = (ROOT / "ios/App/ResourceInstaller.swift").read_text()
+        app = (ROOT / "ios/App/HorizonApp.swift").read_text()
+        rust = (ROOT / "ios/rust/horizon-ios/src/lib.rs").read_text()
+        cargo = (ROOT / "ios/rust/horizon-ios/Cargo.toml").read_text()
+        self.assertIn("https://sideloading.net/downloads/horizon/", installer)
+        self.assertIn('root["horizon_output_version"]', installer)
+        self.assertIn('root["facts_schema"]', installer)
+        self.assertIn('archive["sha256"]', installer)
+        self.assertIn('clientJar["sha1"]', installer)
+        self.assertIn('assetIndex["sha1"]', installer)
+        self.assertIn("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json", installer)
+        self.assertIn("piston-data.mojang.com", installer)
+        self.assertIn("https://resources.download.minecraft.net/", installer)
+        self.assertIn("CC_SHA1", installer)
+        self.assertIn("SHA256", installer)
+        self.assertIn('downloads["client"]', installer)
+        self.assertIn("assetIndex", installer)
+        self.assertIn('forHTTPHeaderField: "Range"', installer)
+        self.assertIn("horizon_ios_assemble_resources", installer)
+        self.assertIn("horizon_prepare::facts::assemble", rust)
+        self.assertIn("horizon_prepare::sounds_from_index", rust)
+        self.assertIn('horizon-prepare = { path = "../../../crates/horizon-prepare"', cargo)
+        self.assertIn("if !resourcesReady { startResourceInstall() }", app)
+        self.assertIn("ResourceInstaller.install", app)
+
+    def test_resource_installer_is_compiled_and_uses_the_mojang_asset_host(self):
+        script = (ROOT / "ios/App/build.sh").read_text()
+        installer = (ROOT / "ios/App/ResourceInstaller.swift").read_text()
+        self.assertIn("ios/App/ResourceInstaller.swift", script)
+        self.assertIn("resources.download.minecraft.net", installer)
+        self.assertNotIn("https://minecraft.net/", installer)
+        sources = script.split("swiftc", 1)[1]
+        self.assertIn("ResourceInstaller.swift", sources)
 
 
 if __name__ == "__main__":

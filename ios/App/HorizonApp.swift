@@ -162,7 +162,10 @@ struct LauncherView: View {
                 .tag(LauncherMainTab.search)
         }
         .tint(KellyLauncherTheme.accent)
-        .task { controllers.start() }
+        .task {
+            controllers.start()
+            if !resourcesReady { startResourceInstall() }
+        }
         .sheet(isPresented: $showingAccounts) {
             NavigationStack {
                 LauncherAccountsScreen(accounts: accounts)
@@ -184,6 +187,7 @@ struct LauncherView: View {
             get: { errorMessage != nil },
             set: { if !$0 { errorMessage = nil } }
         )) {
+            Button("Import Prepared Folder") { showingResourcePicker = true }
             Button("OK", role: .cancel) { errorMessage = nil }
         } message: {
             Text(errorMessage ?? "")
@@ -200,7 +204,7 @@ struct LauncherView: View {
             account: accounts.selected,
             addonCount: addons.installed.count,
             onAccounts: { showingAccounts = true },
-            onInstall: { showingResourcePicker = true },
+            onInstall: { startResourceInstall(force: resourcesReady) },
             onPlay: launchGame,
             onRemove: removePreparedResources
         )
@@ -250,6 +254,33 @@ struct LauncherView: View {
                     statusMessage = nil
                     errorMessage = error.localizedDescription
                 }
+            }
+        }
+    }
+
+    @MainActor
+    private func startResourceInstall(force: Bool = false) {
+        guard !importingResources, force || !resourcesReady else { return }
+        importingResources = true
+        statusMessage = "Preparing automatic game installation…"
+
+        Task { @MainActor in
+            do {
+                try await ResourceInstaller.install { message, _ in
+                    statusMessage = message
+                }
+                resourcesReady = PreparedResources.isInstalled
+                guard resourcesReady else {
+                    throw ResourceInstaller.InstallError.message(
+                        "The downloaded files were assembled, but the final Horizon resource check failed."
+                    )
+                }
+                importingResources = false
+                statusMessage = nil
+            } catch {
+                importingResources = false
+                statusMessage = nil
+                errorMessage = error.localizedDescription
             }
         }
     }
