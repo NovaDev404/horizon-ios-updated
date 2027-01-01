@@ -68,8 +68,7 @@ Without this setting, offline single-player and LAN remain available.
   existing schema 7 / output version 6 validator and transactionally installed.
 - This is the native iOS client, not a desktop Java launcher. Java libraries,
   platform natives and a JRE are not launch inputs for this iOS app, so they are
-  deliberately not downloaded. The manual Files import remains available from
-  the installation error alert.
+  deliberately not downloaded. Game files are installed only through the automatic downloader; manual folder import is not available.
 - Touch input remains in the current renderer. Apple GameController callbacks
   are forwarded to the existing `horizon_ios_pad_*` C API. The app also activates
   a serialized AVAudioSession with mix-with-others and interruption/resumption
