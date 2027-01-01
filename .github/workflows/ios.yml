@@ -46,7 +46,7 @@ jobs:
       - name: Select Xcode 26 SDK (SwiftUI Liquid Glass)
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: '26'
+          xcode-version: '27'
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-ios
@@ -90,7 +90,7 @@ jobs:
       - name: Select Xcode 26 SDK (SwiftUI Liquid Glass)
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: '26'
+          xcode-version: '27'
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-ios-sim
