@@ -179,6 +179,11 @@ class IOSAppShellTests(unittest.TestCase):
             self.assertIn(view, app)
         self.assertIn("LauncherPlayerHead", ui)
         self.assertIn("AddonDetailView", (ROOT / "ios/App/AddonsView.swift").read_text())
+        self.assertIn('Text("Minecraft \\(version)")', ui)
+        self.assertIn("VStack(spacing: 28)", ui)
+        self.assertNotIn("Import Prepared Folder", app)
+        self.assertNotIn(".fileImporter(", app)
+        self.assertNotIn("showingResourcePicker", app)
 
     def test_build_script_compiles_all_app_sources(self):
         script = (ROOT / "ios/App/build.sh").read_text()
