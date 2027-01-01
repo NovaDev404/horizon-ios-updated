@@ -1,14 +1,68 @@
 import SwiftUI
 import UIKit
 
+
+/// Kelly's actual Play hero: the supplied world screenshot, softly blurred towards
+/// the bottom and darkened with the same vertical fade as the reference launcher.
+private struct KellyBlurredHero: View {
+    var body: some View {
+        ZStack {
+            Image("LauncherHero")
+                .resizable()
+                .scaledToFill()
+            if #available(iOS 18.0, *) {
+                Image("LauncherHero")
+                    .resizable()
+                    .scaledToFill()
+                    .blur(radius: 28, opaque: true)
+                    .mask {
+                        LinearGradient(
+                            stops: [
+                                .init(color: .clear, location: 0.42),
+                                .init(color: .black, location: 0.67)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    }
+            }
+            LinearGradient(
+                stops: [
+                    .init(color: .clear, location: 0.35),
+                    .init(color: .black.opacity(0.45), location: 1)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        }
+        .clipped()
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func kellyLauncherGlassInteractive() -> some View {
+        if #available(iOS 26.0, *) {
+            self.glassEffect(.regular.interactive(), in: .capsule)
+        } else {
+            self.background(.regularMaterial, in: Capsule())
+        }
+    }
+
+    @ViewBuilder
+    func kellyLauncherGlassTint(_ tint: Color) -> some View {
+        if #available(iOS 26.0, *) {
+            self.glassEffect(.regular.tint(tint).interactive(), in: .capsule)
+        } else {
+            self.background(tint, in: Capsule())
+        }
+    }
+}
+
 /// Visual language and navigation used by Kelly-Inc's native Horizon launcher.
 /// The current 26.4 game/session integration remains owned by ios/App.
 enum KellyLauncherTheme {
-    static let accent = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.34, green: 0.85, blue: 0.79, alpha: 1)
-            : UIColor(red: 0.025, green: 0.40, blue: 0.44, alpha: 1)
-    })
+    static let accent = Color(red: 0.851, green: 0.282, blue: 0.169)
     static let border = Color(uiColor: .separator).opacity(0.28)
     static let notice = accent.opacity(0.12)
 }
@@ -86,55 +140,15 @@ struct LauncherPlayScreen: View {
 
     private var hero: some View {
         ZStack(alignment: .bottomLeading) {
-            GeometryReader { proxy in
-                Image("LauncherHero")
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: proxy.size.width, height: proxy.size.height)
-                    .clipped()
-            }
-            .overlay {
-                LinearGradient(
-                    colors: [.black.opacity(0.08), .black.opacity(0.76)],
-                    startPoint: .topTrailing,
-                    endPoint: .bottomLeading
-                )
-            }
-            .accessibilityHidden(true)
-
-            Circle()
-                .fill(KellyLauncherTheme.accent.opacity(0.26))
-                .frame(width: 320, height: 320)
-                .blur(radius: 48)
-                .offset(x: 170, y: -190)
-
-            Image(systemName: "cube.transparent")
-                .font(.system(size: 230, weight: .ultraLight))
-                .foregroundStyle(.white.opacity(0.10))
-                .rotationEffect(.degrees(-12))
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                .padding(.top, 115)
-                .padding(.trailing, -28)
+            KellyBlurredHero()
                 .accessibilityHidden(true)
 
-            LinearGradient(
-                stops: [
-                    .init(color: .clear, location: 0.42),
-                    .init(color: Color(red: 0.018, green: 0.035, blue: 0.055).opacity(0.62), location: 0.75),
-                    .init(color: Color(red: 0.018, green: 0.035, blue: 0.055), location: 1)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .accessibilityHidden(true)
-
             VStack(alignment: .leading, spacing: 12) {
-                Text("Minecraft \(version)")
+                Text("Minecraft \\(version)")
                     .font(.subheadline.weight(.semibold))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
-                    .background(.white.opacity(0.13), in: Capsule())
-                    .overlay(Capsule().strokeBorder(.white.opacity(0.18)))
+                    .kellyLauncherGlassInteractive()
 
                 Text("Horizon")
                     .font(.system(size: 56, weight: .bold, design: .rounded))
@@ -148,31 +162,31 @@ struct LauncherPlayScreen: View {
                 if installing {
                     HStack(spacing: 10) {
                         ProgressView().tint(.white)
-                        Text(statusMessage ?? "Checking the selected game files…")
+                        Text(statusMessage ?? "Installing game files…")
                             .font(.subheadline.weight(.medium))
                     }
                     .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
                     .padding(.horizontal, 18)
-                    .background(KellyLauncherTheme.accent.opacity(0.35), in: Capsule())
+                    .background(KellyLauncherTheme.accent.opacity(0.62), in: Capsule())
                 } else if starting {
                     HStack(spacing: 10) {
                         ProgressView().tint(.white)
                         Text("Starting Horizon")
                             .font(.headline)
                     }
-                    .frame(maxWidth: .infinity, minHeight: 56, alignment: .center)
-                    .background(KellyLauncherTheme.accent.opacity(0.35), in: Capsule())
+                    .frame(maxWidth: .infinity, minHeight: 56)
+                    .kellyLauncherGlassTint(KellyLauncherTheme.accent)
                 } else if resourcesReady {
                     HStack(spacing: 12) {
                         Button(action: onPlay) {
                             Label("Play", systemImage: "play.fill")
                                 .font(.title3.bold())
                                 .foregroundStyle(.white)
-                                .frame(maxWidth: .infinity, minHeight: 56)
+                                .frame(maxWidth: .infinity, minHeight: 56, maxHeight: 56)
                                 .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
-                        .background(KellyLauncherTheme.accent.opacity(0.88), in: Capsule())
+                        .kellyLauncherGlassTint(KellyLauncherTheme.accent)
 
                         Menu {
                             Button(role: .destructive) {
@@ -188,21 +202,23 @@ struct LauncherPlayScreen: View {
                                 .font(.headline)
                                 .foregroundStyle(.white)
                                 .frame(width: 56, height: 56)
-                                .background(.white.opacity(0.15), in: Circle())
-                                .overlay(Circle().strokeBorder(.white.opacity(0.2)))
+                                .contentShape(Circle())
                         }
-                        .accessibilityLabel("More game file options")
+                        .buttonStyle(.plain)
+                        .kellyLauncherGlassInteractive()
+                        .frame(width: 56, height: 56)
+                        .accessibilityLabel("More")
                     }
                 } else {
                     Button(action: onInstall) {
-                        Label("Install Game Files", systemImage: "arrow.down")
+                        Label("Download", systemImage: "arrow.down")
                             .font(.title3.bold())
                             .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity, minHeight: 56)
+                            .frame(maxWidth: .infinity, minHeight: 56, maxHeight: 56)
                             .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
-                    .background(KellyLauncherTheme.accent.opacity(0.88), in: Capsule())
+                    .kellyLauncherGlassTint(KellyLauncherTheme.accent)
                     .disabled(installing || starting)
                 }
             }
@@ -212,6 +228,8 @@ struct LauncherPlayScreen: View {
             .padding(.bottom, 8)
         }
         .clipped()
+        .animation(.easeInOut(duration: 0.35), value: resourcesReady)
+        .animation(.easeInOut(duration: 0.35), value: installing)
     }
 
     private var details: some View {
