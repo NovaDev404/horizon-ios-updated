@@ -30,7 +30,7 @@ esac
 
 export IPHONEOS_DEPLOYMENT_TARGET=17.0
 rustup target add "$rust_target"
-cargo build --profile fast --locked -p horizon-ios --target "$rust_target" --target-dir "$root/target"
+cargo build --profile fast -p horizon-ios --target "$rust_target" --target-dir "$root/target"
 
 app="$root/target/ios-app/$mode/Horizon.app"
 frameworks="$app/Frameworks"
