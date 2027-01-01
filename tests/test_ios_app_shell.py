@@ -182,7 +182,8 @@ class IOSAppShellTests(unittest.TestCase):
 
     def test_build_script_compiles_all_app_sources(self):
         script = (ROOT / "ios/App/build.sh").read_text()
-        self.assertIn("--profile fast --locked -p horizon-ios", script)
+        self.assertIn("cargo build --profile fast -p horizon-ios", script)
+        self.assertNotIn("--locked", script)
         self.assertIn("aarch64-apple-ios-sim", script)
         self.assertIn("aarch64-apple-ios", script)
         self.assertIn("HORIZON_MSA_CLIENT_ID", script)
