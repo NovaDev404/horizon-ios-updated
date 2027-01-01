@@ -55,13 +55,19 @@ fi
 cp "target/$rust_target/fast/libhorizon_ios.dylib" "$frameworks/"
 install_name_tool -id @rpath/libhorizon_ios.dylib "$frameworks/libhorizon_ios.dylib"
 
+# actool emits the app-icon metadata into a partial Info.plist. Merge it
+# into the app's Info.plist so the icon catalogue and bundle metadata stay in sync.
+actool_partial_info="$app/actool-partial-info.plist"
 xcrun --sdk "$sdk" actool \
     --compile "$app" \
     --platform "$sdk" \
     --minimum-deployment-target 17.0 \
     --app-icon AppIcon \
+    --output-partial-info-plist "$actool_partial_info" \
     --target-device iphone --target-device ipad \
     ios/App/Assets.xcassets
+/usr/libexec/PlistBuddy -c "Merge $actool_partial_info" "$app/Info.plist"
+rm -f "$actool_partial_info"
 
 xcrun --sdk "$sdk" swiftc -parse-as-library -O -target "$swift_target" \
     -framework SwiftUI -framework GameController -framework UIKit -framework Security -framework CryptoKit -framework AVFoundation \
