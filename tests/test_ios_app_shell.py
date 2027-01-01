@@ -155,10 +155,14 @@ class IOSAppShellTests(unittest.TestCase):
     def test_launcher_uses_kelly_navigation_structure(self):
         app = (ROOT / "ios/App/HorizonApp.swift").read_text()
         ui = (ROOT / "ios/App/LauncherUI.swift").read_text()
-        self.assertIn("horizontalSizeClass == .regular", app)
-        self.assertIn("NavigationSplitView", app)
-        self.assertIn("navigationItem(", app)
+        self.assertNotIn("horizontalSizeClass == .regular", app)
+        self.assertNotIn("NavigationSplitView", app)
+        self.assertIn("TabView(selection: $tab)", app)
         self.assertIn('Image("LauncherHero")', ui)
+        self.assertIn("KellyBlurredHero()", ui)
+        self.assertIn(".blur(radius: 28, opaque: true)", ui)
+        self.assertIn("LinearGradient(", ui)
+        self.assertNotIn('Image(systemName: "cube.transparent")', ui)
         hero_catalog = ROOT / "ios/App/Assets.xcassets/LauncherHero.imageset/Contents.json"
         self.assertTrue(hero_catalog.is_file())
         self.assertTrue((hero_catalog.parent / "hero.jpg").stat().st_size > 100_000)
