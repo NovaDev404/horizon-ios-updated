@@ -122,7 +122,6 @@ struct LauncherView: View {
     @StateObject private var controllers = GameControllerBridge()
     @StateObject private var accounts = AccountStore()
     @StateObject private var addons = AddonStore()
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     @State private var tab: LauncherMainTab = .play
     @State private var showingAccounts = false
@@ -191,16 +190,6 @@ struct LauncherView: View {
         }
     }
 
-    @ViewBuilder
-    private var selectedTabView: some View {
-        switch tab {
-        case .play: playTab
-        case .addons: addonsTab
-        case .settings: settingsTab
-        case .search: searchTab
-        }
-    }
-
     private var playTab: some View {
         LauncherPlayScreen(
             version: minecraftVersion,
@@ -238,26 +227,6 @@ struct LauncherView: View {
             onAddons: { tab = .addons }
         )
         .environmentObject(addons)
-    }
-
-    private func navigationItem(_ destination: LauncherMainTab, title: String, icon: String) -> some View {
-        Button {
-            tab = destination
-        } label: {
-            Label(title, systemImage: icon)
-                .font(.system(.body, design: .rounded).weight(tab == destination ? .semibold : .medium))
-                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-                .padding(.horizontal, 16)
-                .foregroundStyle(tab == destination ? KellyLauncherTheme.accent : Color.secondary)
-                .background(
-                    tab == destination ? KellyLauncherTheme.notice : .clear,
-                    in: RoundedRectangle(cornerRadius: 18)
-                )
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("launcher-nav-\(String(describing: destination))")
-        .accessibilityAddTraits(tab == destination ? .isSelected : [])
     }
 
     private func importResources(_ result: Result<[URL], Error>) {
