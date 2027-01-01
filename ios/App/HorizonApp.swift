@@ -3,7 +3,6 @@ import Darwin
 import GameController
 import SwiftUI
 import UIKit
-import UniformTypeIdentifiers
 
 @_silgen_name("horizon_ios_run")
 private func horizon_ios_run(_ argc: Int32, _ argv: UnsafePointer<UnsafePointer<CChar>?>?) -> Never
@@ -125,7 +124,6 @@ struct LauncherView: View {
 
     @State private var tab: LauncherMainTab = .play
     @State private var showingAccounts = false
-    @State private var showingResourcePicker = false
     @State private var resourcesReady = PreparedResources.isInstalled
     @State private var importingResources = false
     @State private var starting = false
@@ -177,17 +175,10 @@ struct LauncherView: View {
             }
             .presentationDetents([.medium, .large])
         }
-        .fileImporter(
-            isPresented: $showingResourcePicker,
-            allowedContentTypes: [.folder],
-            allowsMultipleSelection: false,
-            onCompletion: importResources
-        )
         .alert("Horizon", isPresented: Binding(
             get: { errorMessage != nil },
             set: { if !$0 { errorMessage = nil } }
         )) {
-            Button("Import Prepared Folder") { showingResourcePicker = true }
             Button("OK", role: .cancel) { errorMessage = nil }
         } message: {
             Text(errorMessage ?? "")
@@ -231,31 +222,6 @@ struct LauncherView: View {
             onAddons: { tab = .addons }
         )
         .environmentObject(addons)
-    }
-
-    private func importResources(_ result: Result<[URL], Error>) {
-        switch result {
-        case .failure(let error):
-            errorMessage = error.localizedDescription
-        case .success(let urls):
-            guard let url = urls.first else { return }
-            importingResources = true
-            statusMessage = "Copying and checking the selected folder…"
-            Task { @MainActor in
-                do {
-                    try await Task.detached(priority: .userInitiated) {
-                        try PreparedResources.install(from: url)
-                    }.value
-                    resourcesReady = PreparedResources.isInstalled
-                    importingResources = false
-                    statusMessage = nil
-                } catch {
-                    importingResources = false
-                    statusMessage = nil
-                    errorMessage = error.localizedDescription
-                }
-            }
-        }
     }
 
     @MainActor
