@@ -146,52 +146,21 @@ struct LauncherView: View {
     }
 
     var body: some View {
-        Group {
-            if horizontalSizeClass == .regular {
-                NavigationSplitView {
-                    VStack(alignment: .leading, spacing: 28) {
-                        HStack(spacing: 12) {
-                            Image(systemName: "cube.transparent")
-                                .font(.system(size: 30, weight: .light))
-                                .foregroundStyle(KellyLauncherTheme.accent)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text("Horizon").font(.system(.title3, design: .rounded).bold())
-                                Text("JAVA EDITION").font(.caption2.weight(.medium)).tracking(1.5).foregroundStyle(.secondary)
-                            }
-                        }
-                        .padding(.horizontal, 12)
-                        VStack(spacing: 8) {
-                            navigationItem(.play, title: "Play", icon: "play.fill")
-                            navigationItem(.addons, title: "Add-ons", icon: "puzzlepiece.extension.fill")
-                            navigationItem(.settings, title: "Settings", icon: "gearshape.fill")
-                            navigationItem(.search, title: "Search", icon: "magnifyingglass")
-                        }
-                        Spacer()
-                    }
-                    .padding(20)
-                    .padding(.top, 12)
-                    .background(Color(uiColor: .systemGroupedBackground))
-                    .navigationSplitViewColumnWidth(min: 210, ideal: 240, max: 280)
-                } detail: {
-                    selectedTabView
-                }
-                .navigationSplitViewStyle(.balanced)
-            } else {
-                TabView(selection: $tab) {
-                    playTab
-                        .tabItem { Label("Play", systemImage: "play.fill") }
-                        .tag(LauncherMainTab.play)
-                    addonsTab
-                        .tabItem { Label("Add-ons", systemImage: "puzzlepiece.extension.fill") }
-                        .tag(LauncherMainTab.addons)
-                    settingsTab
-                        .tabItem { Label("Settings", systemImage: "gearshape.fill") }
-                        .tag(LauncherMainTab.settings)
-                    searchTab
-                        .tabItem { Label("Search", systemImage: "magnifyingglass") }
-                        .tag(LauncherMainTab.search)
-                }
-            }
+        // Kelly's launcher uses the same tab navigation on iPhone and iPad.
+        // Keep one hierarchy and one set of destinations across both devices.
+        TabView(selection: $tab) {
+            playTab
+                .tabItem { Label("Play", systemImage: "play.fill") }
+                .tag(LauncherMainTab.play)
+            addonsTab
+                .tabItem { Label("Add-ons", systemImage: "puzzlepiece.extension.fill") }
+                .tag(LauncherMainTab.addons)
+            settingsTab
+                .tabItem { Label("Settings", systemImage: "gearshape.fill") }
+                .tag(LauncherMainTab.settings)
+            searchTab
+                .tabItem { Label("Search", systemImage: "magnifyingglass") }
+                .tag(LauncherMainTab.search)
         }
         .tint(KellyLauncherTheme.accent)
         .task { controllers.start() }
