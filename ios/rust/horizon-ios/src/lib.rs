@@ -99,3 +99,75 @@ pub extern "C" fn horizon_ios_pad_state(
         triggers: [lt, rt],
     });
 }
+
+
+/// Assemble the current Horizon resources from the official Minecraft client and asset store.
+fn resource_path(pointer: *const c_char, label: &str) -> Result<std::path::PathBuf, String> {
+    if pointer.is_null() {
+        return Err(format!("Missing {label} path"));
+    }
+    let text = unsafe { CStr::from_ptr(pointer) }
+        .to_str()
+        .map_err(|_| format!("{label} path is not UTF-8"))?;
+    if text.is_empty() {
+        return Err(format!("Missing {label} path"));
+    }
+    Ok(std::path::PathBuf::from(text))
+}
+
+fn write_resource_error(output: *mut c_char, capacity: usize, message: &str) {
+    if output.is_null() || capacity == 0 {
+        return;
+    }
+    let bytes = message.as_bytes();
+    let length = bytes.len().min(capacity - 1);
+    unsafe {
+        std::ptr::copy_nonoverlapping(bytes.as_ptr(), output.cast::<u8>(), length);
+        *output.add(length) = 0;
+    }
+}
+
+/// # Safety
+/// All path pointers must be valid NUL-terminated UTF-8 strings. The error buffer must be
+/// writable for `error_capacity` bytes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn horizon_ios_assemble_resources(
+    facts: *const c_char,
+    client_jar: *const c_char,
+    asset_index: *const c_char,
+    assets_dir: *const c_char,
+    output: *const c_char,
+    error_output: *mut c_char,
+    error_capacity: usize,
+) -> c_int {
+    let result = (|| -> Result<(), String> {
+        let facts = resource_path(facts, "facts archive")?;
+        let client_jar = resource_path(client_jar, "client JAR")?;
+        let asset_index = resource_path(asset_index, "asset index")?;
+        let assets_dir = resource_path(assets_dir, "asset store")?;
+        let output = resource_path(output, "resource output")?;
+
+        let log = |message: &str| eprintln!("Horizon prepare: {message}");
+        let progress = |fraction: f32| {
+            eprintln!("Horizon prepare: {:.0}%", fraction.clamp(0.0, 1.0) * 100.0);
+        };
+        let sources = horizon_prepare::facts::Sources {
+            facts: &facts,
+            client_jar: &client_jar,
+            asset_index: &asset_index,
+            assets_dir: Some(&assets_dir),
+        };
+        horizon_prepare::facts::assemble(&sources, &output, &log, &progress)?;
+        horizon_prepare::sounds_from_index(&asset_index, &assets_dir, &output, &log)?;
+        Ok(())
+    })();
+
+    match result {
+        Ok(()) => 0,
+        Err(message) => {
+            eprintln!("Horizon resource installation failed: {message}");
+            write_resource_error(error_output, error_capacity, &message);
+            1
+        }
+    }
+}

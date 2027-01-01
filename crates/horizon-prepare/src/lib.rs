@@ -26,7 +26,7 @@ mod worker;
 
 pub use check::{after_prepare, before_prepare, check, missing_extras, PREPARING, STAMP};
 pub use files::{clone_link_or_copy, clone_or_copy};
-pub use sounds::{add_assets, fonts, languages, packs, panorama, sounds, BUILT_IN_PACKS};
+pub use sounds::{add_assets, fonts, languages, packs, panorama, sounds, sounds_from_index, BUILT_IN_PACKS};
 
 use pyjson::Value;
 use sha2::Digest;

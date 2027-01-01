@@ -81,6 +81,24 @@ pub fn sounds(root: &Path, minecraft: Option<&Path>, log: Log) -> Result<PathBuf
     add_assets("sounds", root, None, minecraft, &Inputs::default(), log)
 }
 
+/**
+ * Imports sounds from an already-downloaded Mojang asset index and SHA-1 object store.
+ *
+ * Unlike `sounds`, this native-launcher entry point needs no research-lock.json or
+ * desktop launcher directory. Every object is checked again while being copied.
+ */
+pub fn sounds_from_index(
+    asset_index: &Path,
+    assets_dir: &Path,
+    output: &Path,
+    log: Log,
+) -> Result<PathBuf, String> {
+    let index = fs::read(asset_index)
+        .map_err(|e| format!("{}: {e}", asset_index.display()))?;
+    let mut assets = assets_from_index(assets_dir, output, &index)?;
+    assets.copy(is_sound, "Sound", &["minecraft/sounds.json"], log)
+}
+
 /// Replaces the client JAR's 1x1 title placeholders with the full panorama from the
 /// launcher's asset store. Also usable on already-prepared resources without Java.
 pub fn panorama(root: &Path, minecraft: Option<&Path>, log: Log) -> Result<PathBuf, String> {

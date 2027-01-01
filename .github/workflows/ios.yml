@@ -1,0 +1,103 @@
+name: iOS build
+
+on:
+  push:
+    branches:
+      - horizon-ios
+    paths:
+      - "ios/**"
+      - "crates/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "tests/**"
+      - ".github/workflows/ios.yml"
+  pull_request:
+    paths:
+      - "ios/**"
+      - "crates/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "tests/**"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contracts:
+    name: iOS launcher contract tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run iOS app contract tests
+        run: python3 tests/test_ios_app_shell.py
+
+  unsigned-ipa:
+    name: Unsigned iOS device IPA (arm64)
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Xcode 27 toolchain
+        run: xcodebuild -version
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - name: Build unsigned device IPA
+        env:
+          HORIZON_MSA_CLIENT_ID: ${{ vars.HORIZON_MSA_CLIENT_ID }}
+        run: sh ios/App/build.sh ipa
+      - name: Verify IPA packaging and unsigned state
+        run: |
+          test -s target/ios-ipa/Horizon.ipa
+          unzip -l target/ios-ipa/Horizon.ipa | grep -q 'Payload/Horizon.app/Horizon$'
+          unzip -l target/ios-ipa/Horizon.ipa | grep -q 'Payload/Horizon.app/Info.plist$'
+          if unzip -l target/ios-ipa/Horizon.ipa | grep -q 'embedded.mobileprovision'; then
+            echo "Unsigned IPA must not contain an embedded provisioning profile" >&2
+            exit 1
+          fi
+          mkdir -p target/ios-ipa/verify
+          unzip -q target/ios-ipa/Horizon.ipa -d target/ios-ipa/verify
+          if codesign -dv --verbose=2 target/ios-ipa/verify/Payload/Horizon.app 2>/dev/null; then
+            echo "The app bundle unexpectedly contains a code signature" >&2
+            exit 1
+          fi
+          if codesign -dv --verbose=2 target/ios-ipa/verify/Payload/Horizon.app/Frameworks/libhorizon_ios.dylib 2>/dev/null; then
+            echo "The embedded Rust framework unexpectedly contains a code signature" >&2
+            exit 1
+          fi
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Horizon-iOS-Unsigned-IPA
+          path: target/ios-ipa/Horizon.ipa
+          if-no-files-found: error
+          retention-days: 14
+
+  simulator:
+    name: iOS Simulator (arm64)
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Xcode 27 toolchain
+        run: xcodebuild -version
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios-sim
+      - name: Build app
+        env:
+          HORIZON_MSA_CLIENT_ID: ${{ vars.HORIZON_MSA_CLIENT_ID }}
+        run: sh ios/App/build.sh simulator
+      - name: Upload app bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: Horizon-iOS-Simulator
+          path: target/ios-app/simulator/Horizon.app
+          if-no-files-found: error
+          retention-days: 7
