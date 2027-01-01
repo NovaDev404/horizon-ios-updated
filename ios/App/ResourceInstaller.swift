@@ -470,7 +470,7 @@ enum ResourceInstaller {
                       let range = parseContentRange(header),
                       range.start == offset,
                       range.total == expectedSize,
-                      range.end == end,
+                      range.end <= end,
                       Int64(data.count) == range.end - range.start + 1 else {
                     throw InstallError.message("A ranged download returned an invalid Content-Range header.")
                 }
@@ -498,10 +498,18 @@ enum ResourceInstaller {
             }
         }
 
-        let validSHA1 = expectedSHA1 == nil
-            || (try sha1File(partial)) == expectedSHA1?.lowercased()
-        let validSHA256 = expectedSHA256 == nil
-            || (try sha256File(partial)) == expectedSHA256?.lowercased()
+        let validSHA1: Bool
+        if let expectedSHA1 {
+            validSHA1 = try sha1File(partial) == expectedSHA1.lowercased()
+        } else {
+            validSHA1 = true
+        }
+        let validSHA256: Bool
+        if let expectedSHA256 {
+            validSHA256 = try sha256File(partial) == expectedSHA256.lowercased()
+        } else {
+            validSHA256 = true
+        }
         guard offset == expectedSize, validSHA1, validSHA256 else {
             try? manager.removeItem(at: partial)
             throw InstallError.message("Downloaded file failed its final size or checksum verification: \(destination.lastPathComponent).")
